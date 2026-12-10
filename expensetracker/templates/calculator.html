@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator | Expense Tracker</title>
+  <style>
+    :root { --bg: #0a0f1d; --panel: #0f172a; --border: #1e293b; --text: #f8fafc; --muted: #94a3b8; --green: #34d399; --red: #fb7185; }
+    * { box-sizing: border-box; font-family: 'SF Mono', Monaco, Inconsolata, 'Courier New', monospace; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg); color: var(--text); }
+    .page { width: min(100%, 1080px); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    h1 { margin: 0; font-size: 1.1rem; letter-spacing: .08em; text-transform: uppercase; }
+    a { border: 1px solid var(--border); border-radius: 5px; padding: 8px 12px; color: var(--muted); font-size: .8rem; text-decoration: none; }
+    a:hover { border-color: #475569; color: var(--text); }
+    .calculator-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr); gap: 18px; align-items: start; }
+    .calculator-column { min-width: 0; }
+    .calculator { overflow: hidden; border: 1px solid var(--border); border-radius: 9px; background: var(--panel); box-shadow: 0 20px 40px rgba(0, 0, 0, .3); }
+    #display { width: 100%; height: 92px; padding: 18px; border: 0; border-bottom: 1px solid var(--border); outline: none; background: #090e1a; color: var(--text); font-size: 2rem; font-weight: 700; text-align: right; }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border); }
+    button { min-height: 62px; border: 0; background: var(--panel); color: #cbd5e1; cursor: pointer; font-size: 1.1rem; }
+    button:hover { background: #1e293b; }
+    .operator { color: var(--green); font-weight: 700; }
+    .clear { color: var(--red); }
+    .equals { background: var(--green); color: #052e16; font-weight: 800; }
+    .budget-tools { margin-top: 18px; padding: 16px; border: 1px solid var(--border); border-radius: 9px; background: var(--panel); }
+    .budget-tools h2 { margin: 0 0 12px; color: var(--muted); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; }
+    .amount-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 9px; padding: 10px; border: 1px solid var(--border); border-radius: 5px; background: #090e1a; }
+    .amount-name { color: var(--muted); font-size: .75rem; }
+    .amount-value { margin-top: 4px; color: var(--text); font-size: 1rem; font-weight: 700; }
+    .amount-row button { min-height: 0; border: 1px solid var(--border); border-radius: 5px; padding: 0 12px; font-size: .75rem; }
+    .amount-row button:hover { border-color: var(--green); }
+    .amount-row.expense .amount-value { color: var(--red); }
+    .amount-row.expense button { border-color: var(--red); color: var(--red); }
+    .expense-panel { overflow: hidden; border: 1px solid var(--border); border-radius: 9px; background: var(--panel); box-shadow: 0 20px 40px rgba(0, 0, 0, .3); }
+    .expense-panel-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); }
+    .expense-panel h2 { margin: 0; color: var(--muted); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; }
+    .expense-panel-header span { color: var(--muted); font-size: .75rem; }
+    .expense-list { max-height: 570px; overflow-y: auto; padding: 8px; }
+    .expense-item { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; text-align: left; }
+    .expense-item:hover, .expense-item:focus-visible { border-color: var(--border); background: #090e1a; outline: none; }
+    .expense-info { min-width: 0; }
+    .expense-name { display: block; overflow: hidden; color: var(--text); font-size: .85rem; text-overflow: ellipsis; white-space: nowrap; }
+    .expense-meta { display: block; margin-top: 5px; color: var(--muted); font-size: .7rem; }
+    .expense-amount { color: var(--red); font-size: .85rem; font-weight: 700; white-space: nowrap; }
+    .empty-expenses { padding: 18px 10px; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+    .selection-status { min-height: 1.2em; margin: 10px 2px 0; color: var(--green); font-size: .75rem; }
+    .selection-status.error { color: var(--red); }
+    @media (max-width: 700px) {
+      body { display: block; }
+      .page { margin: 0 auto; }
+      .calculator-layout { grid-template-columns: 1fr; }
+      .expense-list { max-height: 320px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header><h1>Calculator</h1><a href="/">&larr; Expense Tracker</a></header>
+    <div class="calculator-layout">
+      <div class="calculator-column">
+        <section class="calculator">
+          <input id="display" value="0" inputmode="decimal" aria-label="Calculator display" onkeydown="handleKey(event)" />
+          <div class="keys">
+            <button class="clear" onclick="clearDisplay()">C</button><button onclick="append('.')">.</button><button onclick="backspace()">&larr;</button><button class="operator" onclick="append('/')">/</button>
+            <button onclick="append('7')">7</button><button onclick="append('8')">8</button><button onclick="append('9')">9</button><button class="operator" onclick="append('*')">*</button>
+            <button onclick="append('4')">4</button><button onclick="append('5')">5</button><button onclick="append('6')">6</button><button class="operator" onclick="append('-')">-</button>
+            <button onclick="append('1')">1</button><button onclick="append('2')">2</button><button onclick="append('3')">3</button><button class="operator" onclick="append('+')">+</button>
+            <button onclick="append('0')">0</button><button class="equals" style="grid-column: span 3" onclick="calculate()">=</button>
+          </div>
+        </section>
+        <section class="budget-tools" aria-label="Budget amount tools">
+          <h2>Budget Amounts</h2>
+          <div class="amount-row">
+            <div><div class="amount-name">Net balance in hand</div><div class="amount-value" id="netBalanceAmount">Loading...</div></div>
+            <button onclick="useBudgetAmount(netBalance)">Select</button>
+          </div>
+          <div class="amount-row">
+            <div><div class="amount-name">Total amount from income</div><div class="amount-value" id="incomeTotal">Loading...</div></div>
+            <button onclick="useBudgetAmount(allIncome)">Select</button>
+          </div>
+          <div class="amount-row expense">
+            <div><div class="amount-name">Total expenses</div><div class="amount-value" id="expenseTotal">Loading...</div></div>
+            <button onclick="addExpense()">Add</button>
+          </div>
+        </section>
+      </div>
+      <aside class="expense-panel" aria-labelledby="expenseListHeading">
+        <div class="expense-panel-header">
+          <h2 id="expenseListHeading">Expense List</h2>
+          <span id="expenseCount">Loading...</span>
+        </div>
+        <div id="expenseList" class="expense-list" aria-label="Select an expense to add its amount"></div>
+      </aside>
+    </div>
+    <p id="selectionStatus" class="selection-status" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    const display = document.getElementById('display');
+    function append(value) { display.value = (display.value === '0' || display.value === 'Error') ? (value === '.' ? '0.' : value) : display.value + value; }
+    function clearDisplay() { display.value = '0'; }
+    function backspace() { display.value = display.value.length > 1 ? display.value.slice(0, -1) : '0'; }
+    function useBudgetAmount(amount) {
+      if (!Number.isFinite(amount)) return;
+      display.value = String(amount);
+    }
+    let allIncome = 0;
+    let allExpenses = 0;
+    let netBalance = 0;
+    let expenseEntries = [];
+
+    function addExpenseToCalculator(entryId) {
+      const expense = expenseEntries.find(entry => entry.id === entryId);
+      if (!expense) return;
+      const amount = String(Number(expense.amount));
+      display.value = display.value === '0' || display.value === 'Error'
+        ? amount
+        : `${display.value}+${amount}`;
+      document.getElementById('selectionStatus').textContent = `Added ${expense.description} to the calculator.`;
+      display.focus();
+    }
+
+    function renderExpenseList() {
+      const expenseList = document.getElementById('expenseList');
+      const expenseCount = document.getElementById('expenseCount');
+      expenseCount.textContent = `${expenseEntries.length} ${expenseEntries.length === 1 ? 'expense' : 'expenses'}`;
+      if (expenseEntries.length === 0) {
+        expenseList.innerHTML = '<div class="empty-expenses">No expenses to select yet. Add expenses in the Expense Tracker first.</div>';
+        return;
+      }
+      expenseList.innerHTML = expenseEntries.map(entry => `
+        <button class="expense-item" type="button" onclick="addExpenseToCalculator(${entry.id})" aria-label="Add ${escapeHtml(entry.description)} amount to calculator">
+          <span class="expense-info">
+            <span class="expense-name">${escapeHtml(entry.description)}</span>
+            <span class="expense-meta">${escapeHtml(entry.category)} &bull; ${escapeHtml(entry.date)}</span>
+          </span>
+          <span class="expense-amount">-INR ${Number(entry.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+        </button>
+      `).join('');
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    async function loadAllIncome() {
+      const incomeTotal = document.getElementById('incomeTotal');
+      const expenseTotal = document.getElementById('expenseTotal');
+      const netBalanceAmount = document.getElementById('netBalanceAmount');
+      try {
+        const response = await fetch('/api/entries');
+        if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+        const data = await response.json();
+        allIncome = data.entries.filter(entry => entry.type === 'income').reduce((sum, entry) => sum + Number(entry.amount), 0);
+        expenseEntries = data.entries.filter(entry => entry.type === 'expense');
+        allExpenses = expenseEntries.reduce((sum, entry) => sum + Number(entry.amount), 0);
+        netBalance = allIncome - allExpenses;
+        renderExpenseList();
+        incomeTotal.textContent = `INR ${allIncome.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        expenseTotal.textContent = `INR ${allExpenses.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        netBalanceAmount.textContent = `${netBalance < 0 ? '-' : ''}INR ${Math.abs(netBalance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      } catch {
+        incomeTotal.textContent = 'Unable to load income';
+        expenseTotal.textContent = 'Unable to load expenses';
+        netBalanceAmount.textContent = 'Unable to load balance';
+        document.getElementById('expenseCount').textContent = 'Unavailable';
+        document.getElementById('expenseList').innerHTML = '<div class="empty-expenses">Unable to load expenses. Please reload the page and try again.</div>';
+      }
+    }
+    function addExpense() {
+      if (allExpenses <= 0) return;
+      display.value = display.value === '0' || display.value === 'Error' ? String(allExpenses) : `${display.value}+${allExpenses}`;
+    }
+    async function calculate() {
+      const status = document.getElementById('selectionStatus');
+      status.classList.remove('error');
+      status.textContent = '';
+      try {
+        const response = await fetch('/api/evaluate-expression', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({expression: display.value})
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'The calculation could not be completed.');
+        display.value = String(Number(data.result.toFixed(8)));
+      } catch (error) {
+        display.value = 'Error';
+        status.classList.add('error');
+        status.textContent = error.message || 'The calculation could not be completed.';
+      }
+    }
+    function handleKey(event) { if (event.key === 'Enter' || event.key === '=') { event.preventDefault(); calculate(); } else if (event.key === 'Escape') { event.preventDefault(); clearDisplay(); } }
+    loadAllIncome();
+  </script>
+</body>
+</html>

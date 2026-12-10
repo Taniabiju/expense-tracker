@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spending Reset | Expense Tracker</title>
+  <style>
+    :root {
+      --bg: #071126;
+      --panel: #0e1b36;
+      --panel-raised: #122443;
+      --border: rgba(74, 111, 178, .28);
+      --text: #edf4ff;
+      --muted: #91a7ca;
+      --green: #22d3a6;
+      --red: #fb7185;
+      --purple: #c084fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 70% -20%, rgba(24, 54, 112, .25), transparent 48%), var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    .app-shell { display: grid; min-height: 100vh; grid-template-columns: 234px minmax(0, 1fr); }
+    .app-sidebar {
+      position: sticky;
+      top: 0;
+      display: flex;
+      height: 100vh;
+      flex-direction: column;
+      padding: 22px 15px;
+      border-right: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(7, 17, 38, .98), rgba(7, 17, 38, .9));
+    }
+    .brand { display: flex; align-items: center; gap: 13px; margin: 0 9px 28px; color: var(--text); text-decoration: none; }
+    .brand-mark { display: grid; width: 39px; height: 39px; flex: 0 0 39px; place-items: center; border-radius: 13px 4px; background: linear-gradient(145deg, #2ce0b0, #10a982); color: #052e3b; font-size: 1.8rem; font-weight: 900; }
+    .brand-copy { display: grid; gap: 1px; }
+    .brand-copy strong { font-size: .9rem; }
+    .brand-copy small { margin-top: 6px; color: #7990b6; font-size: .58rem; }
+    .sidebar-nav { display: grid; gap: 7px; }
+    .nav-link { display: flex; min-height: 41px; align-items: center; gap: 12px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; color: #a8bbdc; font-size: .76rem; text-decoration: none; }
+    .nav-link > span { width: 18px; color: #9db8e8; text-align: center; }
+    .nav-link:hover { background: rgba(31, 64, 111, .35); color: #fff; }
+    .nav-link.active { border-left: 3px solid var(--green); background: linear-gradient(90deg, rgba(16, 185, 154, .26), rgba(15, 78, 104, .34)); color: #e7fffb; }
+    .sidebar-note { display: grid; gap: 10px; margin: auto 0 24px; padding: 15px 13px; border: 1px solid rgba(23, 190, 177, .4); border-radius: 10px; background: linear-gradient(145deg, rgba(5, 74, 87, .55), rgba(8, 37, 63, .72)); color: #dcecff; font-size: .72rem; line-height: 1.5; }
+    .sidebar-note-icon { color: #31dfb6; font-size: 1.5rem; }
+    .app-main { min-width: 0; }
+    .page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 26px; }
+    .page-header h1 { margin: 0; font-size: 1.3rem; letter-spacing: -.03em; }
+    .page-header p { margin: 5px 0 0; color: var(--muted); font-size: .75rem; }
+    .logout-button { min-height: 36px; padding: 0 13px; border: 1px solid var(--border); border-radius: 8px; background: rgba(18, 33, 67, .8); color: #a9bad9; cursor: pointer; }
+    .content { display: grid; gap: 16px; max-width: 1400px; margin: 0 auto; padding: 0 24px 24px; }
+    .panel { min-width: 0; overflow: hidden; border: 1px solid rgba(56, 93, 153, .4); border-radius: 12px; background: linear-gradient(145deg, rgba(15, 31, 65, .95), rgba(11, 25, 52, .94)); box-shadow: 0 12px 30px rgba(0, 0, 0, .14); }
+    .panel-heading { padding: 18px 20px; border-bottom: 1px solid rgba(56, 93, 153, .25); }
+    .panel-heading h2 { margin: 0; font-size: .9rem; }
+    .panel-heading p { margin: 6px 0 0; color: var(--muted); font-size: .72rem; line-height: 1.5; }
+    .panel-body { padding: 18px 20px; }
+    .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .field label { display: block; margin-bottom: 7px; color: #a7bbdc; font-size: .7rem; }
+    .field input { width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; outline: none; background: #090e1a; color: var(--text); font: inherit; font-size: .82rem; }
+    .field input:focus { border-color: var(--green); }
+    .category-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .category-option { display: inline-flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: rgba(9, 21, 45, .55); color: #d8e5fb; font-size: .69rem; }
+    .category-option input { accent-color: var(--green); }
+    .actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+    .primary-button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: linear-gradient(110deg, #20c997, #20dfb1); color: #052e32; cursor: pointer; font-size: .72rem; font-weight: 700; }
+    .primary-button:disabled { cursor: wait; opacity: .65; }
+    .status { min-height: 1.2em; margin: 0; color: var(--muted); font-size: .7rem; }
+    .status.error { color: var(--red); }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+    .summary-card { padding: 13px; border: 1px solid var(--border); border-radius: 9px; background: rgba(9, 21, 45, .55); }
+    .summary-card span { display: block; color: var(--muted); font-size: .66rem; }
+    .summary-card strong { display: block; margin-top: 7px; color: #e8f0ff; font-size: 1.03rem; font-variant-numeric: tabular-nums; }
+    .summary-card.alert strong { color: var(--red); }
+    .summary-card.positive strong { color: var(--green); }
+    .recovery-row { display: grid; grid-template-columns: minmax(190px, .75fr) minmax(0, 1.25fr); gap: 16px; align-items: end; margin-top: 16px; }
+    .progress-meta { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .69rem; }
+    .progress-meta strong { color: var(--green); }
+    .progress-track { height: 8px; margin-top: 9px; overflow: hidden; border-radius: 99px; background: #1e293b; }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #20c997, #34d399); transition: width .2s ease; }
+    .recovered-input { margin-top: 13px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .7rem; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid rgba(56, 93, 153, .23); text-align: left; white-space: nowrap; }
+    th { color: #a7bbdc; font-weight: 600; }
+    td { color: #d7e3f7; }
+    td.amount { font-variant-numeric: tabular-nums; }
+    .empty-state { margin: 0; padding: 8px 0; color: var(--muted); font-size: .72rem; line-height: 1.5; }
+    .recommendations { display: grid; gap: 8px; }
+    .recommendation { display: flex; justify-content: space-between; gap: 14px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px; background: rgba(9, 21, 45, .55); font-size: .72rem; }
+    .recommendation span { color: #cbd9ef; }
+    .recommendation strong { color: var(--green); white-space: nowrap; }
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 195px minmax(0, 1fr); }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 700px) {
+      .app-shell { display: block; }
+      .app-sidebar { position: static; width: 100%; height: auto; padding: 12px 14px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .brand { margin: 0 2px 12px; }
+      .sidebar-nav { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 3px; }
+      .nav-link { min-width: max-content; min-height: 36px; padding: 0 10px; font-size: .68rem; }
+      .sidebar-note { display: none; }
+      .page-header { align-items: flex-start; padding: 16px 14px; }
+      .page-header h1 { font-size: 1.12rem; }
+      .content { padding: 0 12px 16px; }
+      .panel-heading, .panel-body { padding: 15px; }
+      .fields { grid-template-columns: 1fr; }
+      .recovery-row { grid-template-columns: 1fr; }
+      .actions { align-items: flex-start; flex-direction: column; }
+      .primary-button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="app-sidebar">
+      <a class="brand" href="/" aria-label="Expense Tracker home">
+        <span class="brand-mark" aria-hidden="true">↗</span>
+        <span class="brand-copy">
+          <strong>Expense</strong>
+          <strong>Tracker</strong>
+          <small>Plan · Track · Achieve</small>
+        </span>
+      </a>
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <a class="nav-link" href="/"><span aria-hidden="true">⌂</span>Dashboard</a>
+        <a class="nav-link" href="/#entriesList"><span aria-hidden="true">▣</span>Transactions</a>
+        <a class="nav-link" href="/#byCategoryList"><span aria-hidden="true">◉</span>Categories</a>
+        <a class="nav-link" href="/graph"><span aria-hidden="true">▥</span>Reports</a>
+        <a class="nav-link" href="/emi"><span aria-hidden="true">◷</span>EMI tracker</a>
+        <a class="nav-link" href="/calculator"><span aria-hidden="true">＋</span>Calculator</a>
+        <a class="nav-link active" href="/spending-reset" aria-current="page"><span aria-hidden="true">◎</span>Spending Reset</a>
+      </nav>
+      <div class="sidebar-note">
+        <span class="sidebar-note-icon" aria-hidden="true">◎</span>
+        <strong>Small steps today, big goals tomorrow!</strong>
+        <span>Spend mindfully<br />Recover steadily</span>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="page-header">
+        <div>
+          <h1>Spending Reset</h1>
+          <p>Review your monthly spending, protect essentials, and make a practical recovery plan.</p>
+        </div>
+        <form class="logout-form" action="/logout" method="post">
+          <button class="logout-button" type="submit">Log out</button>
+        </form>
+      </header>
+
+      <main class="content">
+        <section class="panel" aria-labelledby="overviewHeading">
+          <div class="panel-heading">
+            <h2 id="overviewHeading">Monthly spending overview</h2>
+            <p>Compare your planned budget with recorded expenses and choose a recovery target.</p>
+          </div>
+          <div class="panel-body">
+            <form id="planForm">
+              <div class="fields">
+                <div class="field">
+                  <label for="selectedMonth">Month</label>
+                  <input id="selectedMonth" type="month" required />
+                </div>
+                <div class="field">
+                  <label for="plannedBudget">Planned monthly budget (₹)</label>
+                  <input id="plannedBudget" type="number" min="0" step="0.01" inputmode="decimal" required />
+                </div>
+                <div class="field">
+                  <label for="recoveryTarget">Recovery target (₹)</label>
+                  <input id="recoveryTarget" type="number" min="0.01" step="0.01" inputmode="decimal" required />
+                </div>
+              </div>
+              <div>
+                <p class="status" id="categoryHint">Choose the categories you need to protect.</p>
+                <div id="essentialCategories" class="category-options" aria-label="Essential categories"></div>
+              </div>
+              <div class="actions">
+                <button class="primary-button" id="buildPlan" type="submit">Build my recovery plan</button>
+                <p id="planStatus" class="status" role="status" aria-live="polite"></p>
+              </div>
+            </form>
+
+            <div class="summary-grid" aria-live="polite">
+              <div class="summary-card">
+                <span>Planned monthly budget</span>
+                <strong id="budgetSummary">₹0.00</strong>
+              </div>
+              <div class="summary-card">
+                <span>Actual monthly expenses</span>
+                <strong id="actualSummary">₹0.00</strong>
+              </div>
+              <div class="summary-card">
+                <span id="remainingLabel">Remaining</span>
+                <strong id="remainingSummary">₹0.00</strong>
+              </div>
+              <div class="summary-card positive">
+                <span>Recommended recovery</span>
+                <strong id="recommendationSummary">₹0.00</strong>
+              </div>
+            </div>
+
+            <div class="recovery-row">
+              <div class="field recovered-input">
+                <label for="recoveredAmount">Recovered so far (₹)</label>
+                <input id="recoveredAmount" type="number" min="0" step="0.01" inputmode="decimal" value="0" />
+              </div>
+              <div>
+                <div class="progress-meta">
+                  <span>Recovery progress</span>
+                  <strong id="progressLabel">0%</strong>
+                </div>
+                <div class="progress-track" role="progressbar" aria-label="Recovery progress toward target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <div id="progressFill" class="progress-fill"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="categoryHeading">
+          <div class="panel-heading">
+            <h2 id="categoryHeading">Category-wise spending analysis</h2>
+            <p>Protect essential categories. The plan allocates available budget to them first.</p>
+          </div>
+          <div class="panel-body table-wrap" id="categoryResults">
+            <p class="empty-state">Your category summary will appear here.</p>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="recommendationsHeading">
+          <div class="panel-heading">
+            <h2 id="recommendationsHeading">Future spending reduction recommendations</h2>
+            <p>Suggested reductions focus on flexible categories and stay within your recovery target.</p>
+          </div>
+          <div class="panel-body recommendations" id="recommendationResults">
+            <p class="empty-state">Your recommendations will appear here.</p>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="matchesHeading">
+          <div class="panel-heading">
+            <h2 id="matchesHeading">Matching recorded expense combinations</h2>
+            <p>Find recorded expenses for the selected month that add up to your recovery target.</p>
+          </div>
+          <div class="panel-body table-wrap" id="matchingResults">
+            <p class="empty-state">Matching transactions will be shown here, if an exact total is found.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const formatMoney = amount => `₹${Number(amount).toLocaleString('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    })}`;
+    let expenseEntries = [];
+    const monthInput = document.getElementById('selectedMonth');
+    const budgetInput = document.getElementById('plannedBudget');
+    const targetInput = document.getElementById('recoveryTarget');
+    const statusOutput = document.getElementById('planStatus');
+
+    function monthExpenses(month) {
+      return expenseEntries.filter(entry => String(entry.date).startsWith(month));
+    }
+
+    function totalsForMonth(month) {
+      const totals = {};
+      monthExpenses(month).forEach(entry => {
+        totals[entry.category] = (totals[entry.category] || 0) + Number(entry.amount);
+      });
+      return totals;
+    }
+
+    function setEssentialOptions(month, preserveSelection) {
+      const container = document.getElementById('essentialCategories');
+      const previous = preserveSelection
+        ? new Set([...container.querySelectorAll('input:checked')].map(input => input.value))
+        : new Set(['Food', 'Housing', 'Transport', 'Health']);
+      const totals = totalsForMonth(month);
+      container.replaceChildren();
+      const categories = Object.keys(totals).sort((a, b) => a.localeCompare(b));
+      if (!categories.length) {
+        document.getElementById('categoryHint').textContent =
+          'No expenses are recorded for this month.';
+        return;
+      }
+      document.getElementById('categoryHint').textContent =
+        'Select the categories you need to protect as essential.';
+      categories.forEach(category => {
+        const label = document.createElement('label');
+        label.className = 'category-option';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.name = 'essentialCategory';
+        checkbox.value = category;
+        checkbox.checked = previous.has(category);
+        const text = document.createElement('span');
+        text.textContent = `${category} · ${formatMoney(totals[category])}`;
+        label.append(checkbox, text);
+        container.appendChild(label);
+      });
+    }
+
+    function updateProgress() {
+      const target = Number(targetInput.value);
+      const recovered = Number(document.getElementById('recoveredAmount').value);
+      const progress = target > 0 && recovered >= 0
+        ? Math.min(100, recovered / target * 100)
+        : 0;
+      document.getElementById('progressLabel').textContent = `${progress.toFixed(0)}%`;
+      document.getElementById('progressFill').style.width = `${progress}%`;
+      document.querySelector('.progress-track').setAttribute(
+        'aria-valuenow',
+        String(Math.round(progress))
+      );
+    }
+
+    function showEmpty(container, message) {
+      const paragraph = document.createElement('p');
+      paragraph.className = 'empty-state';
+      paragraph.textContent = message;
+      container.replaceChildren(paragraph);
+    }
+
+    function renderCategories(categories) {
+      const container = document.getElementById('categoryResults');
+      container.replaceChildren();
+      if (!categories.length) {
+        showEmpty(container, 'No expenses were recorded for the selected month.');
+        return;
+      }
+      const table = document.createElement('table');
+      table.innerHTML = '<thead><tr><th>Category</th><th>Type</th><th>Actual (₹)</th><th>Planned allocation (₹)</th><th>Under / (over) (₹)</th></tr></thead>';
+      const body = document.createElement('tbody');
+      categories.forEach(item => {
+        const row = document.createElement('tr');
+        [
+          item.category,
+          item.priority === 'essential' ? 'Essential' : 'Flexible',
+          formatMoney(item.actual),
+          formatMoney(item.allocated),
+          formatMoney(item.difference)
+        ].forEach((value, index) => {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          if (index > 1) cell.className = 'amount';
+          row.appendChild(cell);
+        });
+        body.appendChild(row);
+      });
+      table.appendChild(body);
+      container.appendChild(table);
+    }
+
+    function renderRecommendations(recommendations) {
+      const container = document.getElementById('recommendationResults');
+      container.replaceChildren();
+      if (!recommendations.length) {
+        showEmpty(container, 'No flexible-category reductions fit the recovery target.');
+        return;
+      }
+      recommendations.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'recommendation';
+        const summary = document.createElement('span');
+        summary.textContent = `Reduce ${item.category} by ${item.reduction_percent}% · Future spend: ${formatMoney(item.future_spending)}`;
+        const recovery = document.createElement('strong');
+        recovery.textContent = `Recover ${formatMoney(item.recovery)}`;
+        row.append(summary, recovery);
+        container.appendChild(row);
+      });
+    }
+
+    function renderMatches(combination) {
+      const container = document.getElementById('matchingResults');
+      container.replaceChildren();
+      if (!combination) {
+        showEmpty(container, 'No exact expense combination matches this recovery target for the selected month.');
+        return;
+      }
+      const table = document.createElement('table');
+      table.innerHTML = '<thead><tr><th>Transaction</th><th>Description</th><th>Amount (₹)</th></tr></thead>';
+      const body = document.createElement('tbody');
+      combination.transactions.forEach(item => {
+        const row = document.createElement('tr');
+        [`#${item.id}`, item.description, formatMoney(item.amount)].forEach((value, index) => {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          if (index === 2) cell.className = 'amount';
+          row.appendChild(cell);
+        });
+        body.appendChild(row);
+      });
+      table.appendChild(body);
+      container.appendChild(table);
+      const total = document.createElement('p');
+      total.className = 'empty-state';
+      total.textContent = `Matched total: ${formatMoney(combination.matched_amount)}`;
+      container.appendChild(total);
+    }
+
+    function renderPlan(plan) {
+      document.getElementById('budgetSummary').textContent = formatMoney(plan.planned_budget);
+      document.getElementById('actualSummary').textContent = formatMoney(plan.actual_expenses);
+      const remaining = document.getElementById('remainingSummary');
+      remaining.textContent = formatMoney(Math.abs(plan.remaining));
+      document.getElementById('remainingLabel').textContent =
+        plan.remaining < 0 ? 'Overspent' : 'Remaining';
+      remaining.parentElement.classList.toggle('alert', plan.remaining < 0);
+      document.getElementById('recommendationSummary').textContent =
+        formatMoney(plan.recommended_recovery);
+      renderCategories(plan.categories);
+      renderRecommendations(plan.recommendations);
+      renderMatches(plan.matching_expenses);
+      updateProgress();
+    }
+
+    async function buildPlan(event) {
+      if (event) event.preventDefault();
+      const button = document.getElementById('buildPlan');
+      statusOutput.classList.remove('error');
+      statusOutput.textContent = 'Building your plan…';
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/spending-reset/plan', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            month: monthInput.value,
+            planned_budget: budgetInput.value,
+            recovery_target: targetInput.value,
+            essential_categories: [...document.querySelectorAll('input[name="essentialCategory"]:checked')]
+              .map(input => input.value)
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'The spending plan could not be completed.');
+        renderPlan(data);
+        statusOutput.textContent = 'Your spending reset plan is up to date.';
+      } catch (error) {
+        statusOutput.classList.add('error');
+        statusOutput.textContent = error.message || 'The spending plan could not be completed.';
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function loadEntries() {
+      try {
+        const response = await fetch('/api/entries');
+        const data = await response.json();
+        if (!response.ok) throw new Error('Transactions could not be loaded.');
+        expenseEntries = data.entries.filter(entry => entry.type === 'expense');
+        const months = expenseEntries.map(entry => String(entry.date).slice(0, 7))
+          .filter(month => /^\d{4}-\d{2}$/.test(month)).sort();
+        const now = new Date();
+        monthInput.value = months[months.length - 1] ||
+          `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const actual = monthExpenses(monthInput.value)
+          .reduce((sum, entry) => sum + Number(entry.amount), 0);
+        budgetInput.value = actual.toFixed(2);
+        targetInput.value = Math.max(0.01, actual * 0.1).toFixed(2);
+        setEssentialOptions(monthInput.value, false);
+        await buildPlan();
+      } catch {
+        statusOutput.classList.add('error');
+        statusOutput.textContent = 'Unable to load transactions for the spending plan.';
+      }
+    }
+
+    monthInput.addEventListener('change', () => {
+      const actual = monthExpenses(monthInput.value)
+        .reduce((sum, entry) => sum + Number(entry.amount), 0);
+      budgetInput.value = actual.toFixed(2);
+      targetInput.value = Math.max(0.01, actual * 0.1).toFixed(2);
+      setEssentialOptions(monthInput.value, true);
+      buildPlan();
+    });
+    document.getElementById('planForm').addEventListener('submit', buildPlan);
+    document.getElementById('recoveredAmount').addEventListener('input', updateProgress);
+    targetInput.addEventListener('input', updateProgress);
+    loadEntries();
+  </script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign in | Expense Tracker</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080e1d;
+      --panel: rgba(15, 27, 54, .88);
+      --border: rgba(93, 125, 184, .25);
+      --text: #f3f7ff;
+      --muted: #91a4c8;
+      --green: #34d399;
+      --red: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      display: grid;
+      min-height: 100vh;
+      place-items: center;
+      margin: 0;
+      padding: 24px;
+      background: radial-gradient(ellipse at 20% 15%, rgba(17, 119, 111, .18), transparent 36%),
+                  radial-gradient(ellipse at 85% 80%, rgba(62, 73, 158, .2), transparent 38%),
+                  var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    .login-card {
+      width: min(100%, 420px);
+      padding: 36px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: 0 28px 90px rgba(0, 0, 0, .38);
+      backdrop-filter: blur(16px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: #d8e5fb;
+      font-size: .76rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .brand-mark {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border-radius: 11px;
+      background: rgba(52, 211, 153, .13);
+      color: var(--green);
+      font-size: 1.15rem;
+    }
+    h1 { margin: 30px 0 8px; font-size: 1.65rem; letter-spacing: -.04em; }
+    .intro { margin: 0 0 26px; color: var(--muted); font-size: .87rem; line-height: 1.6; }
+    .field { margin-top: 17px; }
+    label { display: block; margin-bottom: 8px; color: #c7d5ef; font-size: .78rem; font-weight: 600; }
+    input {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      outline: none;
+      background: rgba(5, 11, 24, .75);
+      color: var(--text);
+      font: inherit;
+      font-size: .9rem;
+    }
+    input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(52, 211, 153, .12); }
+    .error {
+      margin: 16px 0 0;
+      color: var(--red);
+      font-size: .8rem;
+    }
+    .submit {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 24px;
+      border: 0;
+      border-radius: 9px;
+      background: linear-gradient(110deg, #20c997, #20dfb1);
+      color: #052e2a;
+      cursor: pointer;
+      font: inherit;
+      font-size: .88rem;
+      font-weight: 800;
+      transition: filter .15s ease, transform .15s ease;
+    }
+    .submit:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    @media (max-width: 480px) {
+      .login-card { padding: 27px 22px; }
+      h1 { margin-top: 25px; font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="login-card">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">↗</span> Expense Tracker</div>
+    <h1>Welcome back</h1>
+    <p class="intro">Sign in to manage your budget, track spending, and plan what comes next.</p>
+    <form method="post" action="/login">
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" autocomplete="username" required autofocus />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+      </div>
+      {% if error %}
+      <p class="error" role="alert">{{ error }}</p>
+      {% endif %}
+      <button class="submit" type="submit">Sign in</button>
+    </form>
+  </main>
+</body>
+</html>

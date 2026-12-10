@@ -1,0 +1,310 @@
+
+
+
+import hmac
+import os
+import secrets
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+from datetime import date
+from linked_list import BudgetLinkedList
+from stack import ActionStack
+from queue import BillQueue
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
+
+from algorithm_tools import (
+    tree_traversals,
+    BinarySearchTree,
+    build_category_graph,
+    linear_search,
+    binary_search_by_id,
+    insertion_sort_by_amount,
+    greedy_budget_allocation,
+    maximum_savings,
+    find_expense_combination
+)
+
+
+from flask import jsonify, request
+from algorithm_tools import (
+    linear_search,
+    binary_search_by_id,
+    insertion_sort_by_amount,
+    tree_traversals,
+    BinarySearchTree,
+    build_category_graph,
+    greedy_budget_allocation,
+    maximum_savings,
+    find_expense_combination,
+)
+
+LOGIN_USERNAME = os.environ.get("EXPENSE_TRACKER_USERNAME", "")
+LOGIN_PASSWORD = os.environ.get("EXPENSE_TRACKER_PASSWORD", "")
+
+
+@app.before_request
+def require_login():
+    if request.endpoint not in {"login", "static"} and not session.get("authenticated"):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Authentication required"}), 401
+        return redirect(url_for("login"))
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    error = None
+    if request.method == 'POST':
+        username = request.form.get('username', '')
+        password = request.form.get('password', '')
+        if (
+            LOGIN_USERNAME
+            and LOGIN_PASSWORD
+            and hmac.compare_digest(username, LOGIN_USERNAME)
+            and hmac.compare_digest(password, LOGIN_PASSWORD)
+        ):
+            session.clear()
+            session['authenticated'] = True
+            return redirect(url_for('home'))
+        error = "The username or password is incorrect."
+    return render_template('login.html', error=error)
+
+
+@app.route('/logout', methods=['POST'])
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
+@app.route('/')
+def index():
+    # existing code
+    ...
+
+
+@app.route('/graph')
+def graph():
+    # existing code
+    ...
+
+@app.route('/emi')
+def emi():
+    # existing code
+    ...
+
+
+@app.route('/algorithms')
+def algorithms_page():
+    return render_template('algorithms.html')
+
+
+
+@app.route('/api/algorithms/run', methods=['POST'])
+def run_algorithm_api():
+    try:
+        data = request.get_json(silent=True) or {}
+        algorithm = data.get('algorithm', '')
+
+        # Use the transaction ledger already defined in your app.py.
+        records = ledger.to_list()
+
+        if algorithm == 'linear_search':
+            result = linear_search(records, data.get('keyword', ''))
+            return jsonify({"result": result})
+
+        elif algorithm == 'binary_search':
+            result = binary_search_by_id(records, data.get('id'))
+            return jsonify({"result": result})
+
+        elif algorithm == 'insertion_sort':
+            result = insertion_sort_by_amount(records)
+            return jsonify({"result": result})
+
+        elif algorithm == 'tree':
+            values = [
+                int(value.strip())
+                for value in str(data.get('values', '')).split(',')
+                if value.strip()
+            ]
+            return jsonify(tree_traversals(values))
+
+        elif algorithm == 'bst':
+            values = [
+                int(value.strip())
+                for value in str(data.get('values', '')).split(',')
+                if value.strip()
+            ]
+            tree = BinarySearchTree()
+
+            for value in values:
+                tree.insert(value)
+
+            return jsonify({"inorder": tree.inorder()})
+
+        elif algorithm == 'bfs':
+            graph = build_category_graph(records)
+            start = str(data.get('start', '')).strip()
+
+            if not start and graph.adjacency:
+                start = next(iter(graph.adjacency))
+
+            return jsonify({"bfs_order": graph.bfs(start)})
+
+        elif algorithm == 'greedy':
+            budget = float(data.get('budget', 0))
+            limits_text = str(data.get('limits', ''))
+            limits = {}
+
+            for item in limits_text.split(','):
+                if not item.strip():
+                    continue
+
+                category, separator, amount = item.partition(':')
+                if not separator:
+                    raise ValueError(
+                        "Enter category limits like Food:3000,Travel:2000"
+                    )
+
+                limits[category.strip()] = float(amount.strip())
+
+            result = greedy_budget_allocation(limits, budget)
+            return jsonify(result)
+
+        elif algorithm == 'dp':
+            options = [
+                float(value.strip())
+                for value in str(data.get('options', '')).split(',')
+                if value.strip()
+            ]
+            max_choices = int(data.get('max_choices', 0))
+
+            if max_choices < 0:
+                raise ValueError("Maximum choices cannot be negative.")
+
+            result = maximum_savings(options, max_choices)
+            return jsonify({"maximum_savings": result})
+
+        elif algorithm == 'backtracking':
+            target = float(data.get('target', 0))
+            result = find_expense_combination(records, target)
+            return jsonify({
+                "combination": result,
+                "found": result is not None
+            })
+
+        return jsonify({"error": "Unknown algorithm."}), 400
+
+    except (TypeError, ValueError) as error:
+        return jsonify({"error": str(error)}), 400
+    except Exception as error:
+        app.logger.exception("Algorithm API failed")
+        return jsonify({
+            "error": "The algorithm could not run. Check the server log."
+        }), 500
+
+# ==========================================
+# SEED INITIAL DATA (Amounts in INR)
+# ==========================================
+
+ledger = BudgetLinkedList()
+undo_stack = ActionStack()
+bill_queue = BillQueue()
+entry_id_counter = 100
+
+initial_records = [
+    ("Groceries", "Food", "expense", 3200.00, "2026-09-05"),
+    ("Streaming", "Entertainment", "expense", 499.00, "2026-09-04"),
+    ("Freelance", "Income", "income", 18500.00, "2026-09-03"),
+    ("Metro Pass", "Transport", "expense", 950.00, "2026-09-02"),
+    ("Salary", "Income", "income", 65000.00, "2026-09-01"),
+    ("Rent", "Housing", "expense", 15000.00, "2026-09-01"),
+    ("Gym", "Health", "expense", 1500.00, "2026-09-01"),
+    ("Savings Deposit", "Savings", "expense", 10000.00, "2026-09-01")
+]
+
+for desc, cat, itype, amt, dt in reversed(initial_records):
+    entry_id_counter += 1
+    ledger.insert(entry_id_counter, desc, cat, itype, amt, dt)
+
+# ==========================================
+# CONTROLLER API ENDPOINTS
+# ==========================================
+
+@app.route('/')
+def home():
+    return render_template('index.html')
+
+@app.route('/calculator')
+def calculator():
+    return render_template('calculator.html')
+
+@app.route('/graph')
+def graph():
+    return render_template('graph.html')
+
+@app.route('/emi')
+def emi():
+    return render_template('emi.html')
+
+@app.route('/api/entries', methods=['GET'])
+def get_entries():
+    return jsonify({"entries": ledger.to_list()})
+
+@app.route('/api/add-entry', methods=['POST'])
+def add_entry():
+    global entry_id_counter
+    data = request.json
+    entry_id_counter += 1
+    date_str = data.get('date') or str(date.today())
+    node = ledger.insert(
+        entry_id_counter,
+        data['description'],
+        data['category'],
+        data['type'],
+        float(data['amount']),
+        date_str
+    )
+    undo_stack.push(node)
+    return jsonify({"status": "success", "id": node.id})
+
+@app.route('/api/delete-entry', methods=['POST'])
+def delete_entry():
+    item_id = int(request.json.get('id', 0))
+    success = ledger.delete(item_id)
+    return jsonify({"status": "success" if success else "not_found"})
+
+@app.route('/api/undo', methods=['POST'])
+def undo_entry():
+    last_node = undo_stack.pop()
+    if last_node:
+        ledger.delete(last_node.id)
+        return jsonify({"status": "success", "message": f"Undid: {last_node.description}"})
+    return jsonify({"status": "error", "message": "Nothing to undo"}), 400
+
+@app.route('/api/evaluate-postfix', methods=['POST'])
+def evaluate_postfix():
+    expression = request.json.get('expression', '')
+    stack = []
+    tokens = expression.strip().split()
+    try:
+        for token in tokens:
+            if token.replace('.', '', 1).isdigit():
+                stack.append(float(token))
+            elif token in ['+', '-', '*', '/']:
+                if len(stack) < 2:
+                    return jsonify({"error": "Invalid Postfix Syntax"}), 400
+                b = stack.pop()
+                a = stack.pop()
+                if token == '+': stack.append(a + b)
+                elif token == '-': stack.append(a - b)
+                elif token == '*': stack.append(a * b)
+                elif token == '/': stack.append(a / b if b != 0 else 0)
+        return jsonify({"result": stack.pop() if stack else 0})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+if __name__ == '__main__':
+    app.run(debug=True, port=5000)

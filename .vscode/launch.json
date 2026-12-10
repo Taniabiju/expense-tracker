@@ -1,0 +1,14 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Run Expense Tracker",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/run_app.ps1",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        }
+    ]
+}

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EMI Summary | Expense Tracker</title>
+  <style>
+    :root {
+      --bg: #0a0f1d;
+      --panel: #0f172a;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #34d399;
+      --purple: #c084fc;
+      --red: #fb7185;
+    }
+    * { box-sizing: border-box; font-family: 'SF Mono', Monaco, Inconsolata, 'Courier New', monospace; }
+    body { margin: 0; min-height: 100vh; padding: 28px; background: var(--bg); color: var(--text); }
+    .page { width: min(100%, 760px); margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 1.1rem; letter-spacing: .08em; text-transform: uppercase; }
+    a { border: 1px solid var(--border); border-radius: 5px; padding: 9px 12px; color: var(--muted); font-size: .8rem; text-decoration: none; }
+    a:hover { border-color: #475569; color: var(--text); }
+    .card { padding: 24px; border: 1px solid var(--border); border-radius: 10px; background: linear-gradient(145deg, #111b31, var(--panel) 62%); box-shadow: 0 18px 45px rgba(0, 0, 0, .2); }
+    .card h2 { margin: 0 0 8px; font-size: .95rem; }
+    .intro { margin: 0 0 22px; color: var(--muted); font-size: .78rem; line-height: 1.6; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    label { display: block; margin-bottom: 7px; color: var(--muted); font-size: .72rem; }
+    input, select { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; outline: none; background: #090e1a; color: var(--text); font-size: .9rem; }
+    input:focus, select:focus { border-color: var(--purple); }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+    .summary-item { padding: 13px; border: 1px solid var(--border); border-radius: 7px; background: rgba(9, 14, 26, .7); }
+    .summary-label { color: var(--muted); font-size: .68rem; }
+    .summary-value { margin-top: 7px; font-size: .95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .summary-item.paid .summary-value { color: var(--green); }
+    .summary-item.remaining .summary-value { color: var(--purple); }
+    .progress-track { height: 7px; margin-top: 18px; overflow: hidden; border-radius: 99px; background: #1e293b; }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #34d399, #c084fc); transition: width .2s ease; }
+    .progress-caption { margin-top: 8px; color: var(--muted); font-size: .7rem; text-align: right; }
+    .actions { display: flex; justify-content: flex-end; margin-top: 20px; }
+    button { padding: 10px 16px; border: 0; border-radius: 6px; background: var(--green); color: #052e16; cursor: pointer; font-size: .8rem; font-weight: 700; }
+    button:hover { background: #10b981; }
+    .status { min-height: 1.3em; margin: 14px 0 0; color: var(--green); font-size: .75rem; }
+    .status.error { color: var(--red); }
+    .note { margin: 18px 0 0; color: var(--muted); font-size: .68rem; line-height: 1.5; }
+    .queue-card { margin-top: 16px; padding: 22px; border: 1px solid var(--border); border-radius: 10px; background: linear-gradient(145deg, #111b31, var(--panel) 62%); }
+    .queue-card h2 { margin: 0 0 7px; font-size: .95rem; }
+    .queue-intro { margin: 0 0 16px; color: var(--muted); font-size: .75rem; line-height: 1.5; }
+    .bill-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .bill-fields label { margin-top: 0; }
+    .bill-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+    .bill-status { min-height: 1.3em; margin: 10px 0; color: var(--green); font-size: .72rem; }
+    .bill-status.error { color: var(--red); }
+    .next-bill { padding: 12px; border: 1px solid var(--border); border-radius: 7px; background: #090e1a; color: #cbd5e1; font-size: .75rem; line-height: 1.6; }
+    .pending-list { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+    .pending-list li { padding: 10px 12px; border: 1px solid var(--border); border-radius: 7px; color: var(--muted); font-size: .7rem; line-height: 1.5; }
+    .process-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+    @media (max-width: 560px) {
+      body { padding: 18px; }
+      .card { padding: 18px; }
+      .fields, .summary { grid-template-columns: 1fr; }
+      .summary { gap: 8px; }
+      .queue-card { padding: 18px; }
+      .bill-fields { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <h1>EMI Summary</h1>
+      <a href="/">&larr; Expense Tracker</a>
+    </header>
+    <section class="card" aria-labelledby="emiHeading">
+      <h2 id="emiHeading">Track your EMI payments</h2>
+      <p class="intro">Add the financed item's details and track how much you have paid and still owe.</p>
+      <div class="fields">
+        <div>
+          <label for="itemName">Item name</label>
+          <input id="itemName" type="text" maxlength="100" placeholder="e.g. Laptop" />
+        </div>
+        <div>
+          <label for="itemCategory">Item category</label>
+          <select id="itemCategory">
+            <option value="">Select a category</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Vehicle">Vehicle</option>
+            <option value="Home">Home</option>
+            <option value="Education">Education</option>
+            <option value="Appliance">Appliance</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="totalAmount">Total EMI amount (INR)</label>
+          <input id="totalAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 250000" oninput="updateSummary()" required />
+        </div>
+        <div>
+          <label for="paidAmount">Amount paid so far (INR)</label>
+          <input id="paidAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 75000" oninput="updateSummary()" required />
+        </div>
+      </div>
+      <div class="summary" aria-live="polite">
+        <div class="summary-item">
+          <div class="summary-label">Total amount</div>
+          <div class="summary-value" id="totalSummary">INR 0.00</div>
+        </div>
+        <div class="summary-item paid">
+          <div class="summary-label">Paid so far</div>
+          <div class="summary-value" id="paidSummary">INR 0.00</div>
+        </div>
+        <div class="summary-item remaining">
+          <div class="summary-label">Remaining to pay</div>
+          <div class="summary-value" id="remainingSummary">INR 0.00</div>
+        </div>
+      </div>
+      <div class="progress-track" role="progressbar" aria-label="EMI amount paid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+      <div id="progressCaption" class="progress-caption">0% paid</div>
+      <div class="actions"><button type="button" onclick="saveSummary()">Save EMI Summary</button></div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <p class="note">This summary is saved in this browser and is not added to your expense ledger.</p>
+    </section>
+    <section class="queue-card" aria-labelledby="pendingBillsHeading">
+      <h2 id="pendingBillsHeading">Pending bills</h2>
+      <p class="queue-intro">Add upcoming bills and process them in the order they were added.</p>
+      <form id="pendingBillForm">
+        <div class="bill-fields">
+          <div>
+            <label for="pendingBillDescription">Description</label>
+            <input id="pendingBillDescription" type="text" maxlength="100" required />
+          </div>
+          <div>
+            <label for="pendingBillCategory">Category</label>
+            <input id="pendingBillCategory" type="text" maxlength="60" required />
+          </div>
+          <div>
+            <label for="pendingBillAmount">Amount (INR)</label>
+            <input id="pendingBillAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required />
+          </div>
+          <div>
+            <label for="pendingBillDueDate">Due date</label>
+            <input id="pendingBillDueDate" type="date" required />
+          </div>
+        </div>
+        <div class="bill-actions"><button type="submit">Add bill</button></div>
+      </form>
+      <p id="pendingBillStatus" class="bill-status" role="status" aria-live="polite"></p>
+      <div id="pendingBillNext" class="next-bill">Loading pending bills…</div>
+      <ul id="pendingBillList" class="pending-list"></ul>
+      <div class="process-actions"><button id="processNextBill" type="button">Process next bill</button></div>
+    </section>
+  </main>
+  <script>
+    const storageKey = 'smartBudgetPlanner.emiSummary';
+    const itemNameInput = document.getElementById('itemName');
+    const itemCategoryInput = document.getElementById('itemCategory');
+    const totalInput = document.getElementById('totalAmount');
+    const paidInput = document.getElementById('paidAmount');
+    const statusMessage = document.getElementById('status');
+
+    function formatAmount(amount) {
+      return `INR ${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function updateSummary() {
+      const total = Number(totalInput.value) || 0;
+      const paid = Number(paidInput.value) || 0;
+      const invalid = total < 0 || paid < 0 || paid > total;
+      const remaining = Math.max(0, total - paid);
+      const progress = total > 0 ? Math.min(100, paid / total * 100) : 0;
+
+      document.getElementById('totalSummary').textContent = formatAmount(total);
+      document.getElementById('paidSummary').textContent = formatAmount(paid);
+      document.getElementById('remainingSummary').textContent = formatAmount(remaining);
+      document.getElementById('progressFill').style.width = `${invalid ? 0 : progress}%`;
+      document.querySelector('.progress-track').setAttribute('aria-valuenow', String(invalid ? 0 : Math.round(progress)));
+      document.getElementById('progressCaption').textContent = `${invalid ? 0 : progress.toFixed(1)}% paid`;
+
+      if (invalid) {
+        statusMessage.textContent = 'Check the amounts: paid so far must be between zero and the total amount.';
+        statusMessage.classList.add('error');
+      } else {
+        statusMessage.textContent = '';
+        statusMessage.classList.remove('error');
+      }
+      return !invalid;
+    }
+
+    function saveSummary() {
+      if (!itemNameInput.value.trim() || !itemCategoryInput.value) {
+        statusMessage.textContent = 'Enter the item name and select a category before saving.';
+        statusMessage.classList.add('error');
+        return;
+      }
+      if (!updateSummary()) return;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({
+          itemName: itemNameInput.value.trim(),
+          category: itemCategoryInput.value,
+          total: Number(totalInput.value) || 0,
+          paid: Number(paidInput.value) || 0
+        }));
+        statusMessage.textContent = 'EMI summary saved in this browser.';
+        statusMessage.classList.remove('error');
+      } catch (error) {
+        console.error('Unable to save EMI summary:', error);
+        statusMessage.textContent = 'Unable to save this summary in your browser.';
+        statusMessage.classList.add('error');
+      }
+    }
+
+    function loadSummary() {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved) {
+          const summary = JSON.parse(saved);
+          if (Number.isFinite(summary.total) && Number.isFinite(summary.paid) &&
+              summary.total >= 0 && summary.paid >= 0 && summary.paid <= summary.total) {
+            itemNameInput.value = typeof summary.itemName === 'string' && summary.itemName.trim()
+              ? summary.itemName
+              : 'EMI item';
+            const categoryExists = [...itemCategoryInput.options].some(option => option.value === summary.category);
+            itemCategoryInput.value = categoryExists ? summary.category : 'Other';
+            totalInput.value = String(summary.total);
+            paidInput.value = String(summary.paid);
+          }
+        }
+      } catch (error) {
+        console.error('Unable to load EMI summary:', error);
+        statusMessage.textContent = 'Unable to load the saved summary from this browser.';
+        statusMessage.classList.add('error');
+      }
+      updateSummary();
+    }
+
+    function renderPendingBills(data) {
+      const next = document.getElementById('pendingBillNext');
+      const list = document.getElementById('pendingBillList');
+      list.replaceChildren();
+      if (!data.bills.length) {
+        next.textContent = 'No pending bills. Add one to get started.';
+        return;
+      }
+      next.textContent = `Next: ${data.next_bill.description} · ${data.next_bill.category} · ${formatAmount(Number(data.next_bill.amount))} · Due ${data.next_bill.due_date}`;
+      data.bills.forEach((bill, index) => {
+        const item = document.createElement('li');
+        item.textContent = `${index + 1}. ${bill.description} · ${bill.category} · ${formatAmount(Number(bill.amount))} · Due ${bill.due_date}`;
+        list.appendChild(item);
+      });
+    }
+
+    async function loadPendingBills() {
+      try {
+        const response = await fetch('/api/pending-bills');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Pending bills could not be loaded.');
+        renderPendingBills(data);
+      } catch {
+        document.getElementById('pendingBillNext').textContent =
+          'Unable to load pending bills. Please try again.';
+      }
+    }
+
+    document.getElementById('pendingBillForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const status = document.getElementById('pendingBillStatus');
+      status.classList.remove('error');
+      status.textContent = 'Adding bill…';
+      try {
+        const response = await fetch('/api/pending-bills', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            description: document.getElementById('pendingBillDescription').value.trim(),
+            category: document.getElementById('pendingBillCategory').value.trim(),
+            amount: document.getElementById('pendingBillAmount').value,
+            due_date: document.getElementById('pendingBillDueDate').value
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Bill could not be added.');
+        renderPendingBills(data);
+        status.textContent = 'Bill added.';
+        form.reset();
+      } catch (error) {
+        status.classList.add('error');
+        status.textContent = error.message || 'Bill could not be added.';
+      }
+    });
+
+    document.getElementById('processNextBill').addEventListener('click', async () => {
+      const status = document.getElementById('pendingBillStatus');
+      status.classList.remove('error');
+      try {
+        const response = await fetch('/api/pending-bills/process-next', {method: 'POST'});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'The next bill could not be processed.');
+        renderPendingBills(data);
+        status.textContent = data.processed
+          ? `Processed ${data.processed.description}.`
+          : data.message;
+      } catch (error) {
+        status.classList.add('error');
+        status.textContent = error.message || 'The next bill could not be processed.';
+      }
+    });
+
+    loadSummary();
+    loadPendingBills();
+  </script>
+</body>
+</html>

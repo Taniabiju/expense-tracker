@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker — Sept 2026</title>
+  <style>
+    :root {
+      --bg-main: #0a0f1d;
+      --bg-panel: #0f172a;
+      --border-color: #1e293b;
+      --border-subtle: #162032;
+      --text-main: #f8fafc;
+      --text-muted: #64748b;
+      --accent-green: #22c55e;
+      --accent-green-bright: #34d399;
+      --accent-red: #f43f5e;
+      --accent-btn: #34d399;
+      --accent-btn-hover: #10b981;
+      --dot-orange: #f59e0b;
+      --dot-purple: #c084fc;
+      --dot-green: #34d399;
+      --dot-blue: #38bdf8;
+      --dot-red: #fb7185;
+      --dot-teal: #2dd4bf;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 16px 36px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.85rem;
+      letter-spacing: 0.15em;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      background-color: var(--accent-green);
+      border-radius: 50%;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.6);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn-add {
+      background-color: var(--accent-btn);
+      color: #064e3b;
+      font-weight: 700;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: background 0.15s ease;
+      letter-spacing: 0.05em;
+    }
+
+    .btn-add:hover {
+      background-color: var(--accent-btn-hover);
+    }
+
+    .btn-undo {
+      background-color: #1e293b;
+      color: #94a3b8;
+      border: 1px solid var(--border-color);
+      padding: 9px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .btn-undo:hover {
+      color: #fff;
+      border-color: #475569;
+    }
+
+    .btn-calculator {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+    }
+
+    .btn-graph {
+      color: var(--accent-green-bright);
+    }
+
+    .btn-emi {
+      color: #c084fc;
+    }
+
+    .dashboard-container {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      flex: 1;
+      height: calc(100vh - 65px);
+    }
+
+    .ledger-pane {
+      padding: 24px 36px;
+      overflow-y: auto;
+      border-right: 1px solid var(--border-color);
+    }
+
+    .filter-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      color: var(--text-muted);
+      margin-right: 8px;
+      text-transform: uppercase;
+    }
+
+    .pill-btn {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .pill-btn.active {
+      background-color: var(--accent-green);
+      color: #052e16;
+      font-weight: 700;
+      border-color: var(--accent-green);
+    }
+
+    .filter-select {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      outline: none;
+    }
+
+    .transaction-search-section {
+      margin-bottom: 14px;
+      padding: 14px;
+      border: 1px solid rgba(56, 93, 153, .38);
+      border-radius: 12px;
+      background: linear-gradient(120deg, rgba(15, 31, 65, .88), rgba(15, 27, 56, .75));
+    }
+
+    .transaction-search-section h2 {
+      margin-bottom: 11px;
+      color: #d8e5fb;
+      font-size: .82rem;
+      font-weight: 700;
+    }
+
+    .transaction-search-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .transaction-search-panel {
+      min-width: 0;
+      padding: 11px;
+      border: 1px solid rgba(67, 94, 145, .28);
+      border-radius: 9px;
+      background: rgba(10, 23, 49, .62);
+    }
+
+    .transaction-search-panel h3 {
+      color: #b4c6e5;
+      font-size: .73rem;
+      font-weight: 600;
+    }
+
+    .transaction-search-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    .transaction-search-field {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .transaction-search-field label {
+      display: block;
+      margin-bottom: 5px;
+      color: #a7bbdc;
+      font-size: .67rem;
+    }
+
+    .transaction-search-field input {
+      min-height: 34px;
+      width: 100%;
+      padding: 6px 10px;
+      border: 1px solid rgba(67, 94, 145, .28);
+      border-radius: 9px;
+      outline: none;
+      background: #111f40;
+      color: #d8e5fb;
+      font-size: .69rem;
+    }
+
+    .transaction-search-field input:focus { border-color: #34d399; }
+    .transaction-search-status {
+      min-height: 1em;
+      margin-top: 9px;
+      color: #8ea5cd;
+      font-size: .68rem;
+    }
+
+    .transaction-search-results {
+      display: grid;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .search-result-card {
+      padding: 9px 10px;
+      border: 1px solid rgba(56, 93, 153, .28);
+      border-radius: 8px;
+      background: rgba(9, 21, 45, .55);
+    }
+
+    .search-result-heading {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 5px 12px;
+      margin-bottom: 7px;
+      color: #e4edff;
+      font-size: .7rem;
+    }
+
+    .search-result-heading span { color: #8ea5cd; }
+    .search-result-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 10px; }
+    .search-result-details div { min-width: 0; }
+    .search-result-details dt { color: #8ea5cd; font-size: .61rem; }
+    .search-result-details dd { overflow-wrap: anywhere; margin-top: 2px; color: #cbd9ef; font-size: .67rem; }
+
+    .transaction-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+
+    .transaction-sort {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .transaction-status { min-height: 1em; color: #8ea5cd; font-size: .68rem; }
+
+    .category-explorer {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(56, 93, 153, .24);
+      color: #a7bbdc;
+      font-size: .68rem;
+    }
+    .category-explorer summary { cursor: pointer; color: #a7bbdc; }
+    .category-explorer form { display: flex; gap: 7px; margin-top: 9px; }
+    .category-explorer select {
+      min-width: 0;
+      flex: 1;
+      padding: 7px 9px;
+      border: 1px solid rgba(67, 94, 145, .28);
+      border-radius: 8px;
+      background: #111f40;
+      color: #d8e5fb;
+      font-size: .68rem;
+    }
+    .category-explorer .pill-btn { white-space: nowrap; }
+    .category-explorer-result { min-height: 1em; margin: 8px 0 0; color: #8ea5cd; line-height: 1.5; }
+
+    .entry-count {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .table-header {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 1fr 1fr 80px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .entry-row {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 1fr 1fr 80px;
+      align-items: center;
+      padding: 16px 0;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.4);
+      font-size: 0.88rem;
+      transition: background 0.15s;
+    }
+
+    .entry-row:hover {
+      background-color: rgba(255, 255, 255, 0.015);
+    }
+
+    .desc-col {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .cat-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .cat-col {
+      color: #94a3b8;
+      font-size: 0.82rem;
+    }
+
+    .date-col {
+      color: #64748b;
+      font-size: 0.82rem;
+    }
+
+    .amount-col {
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .amount-col.income {
+      color: var(--accent-green-bright);
+    }
+
+    .amount-col.expense {
+      color: var(--accent-red);
+    }
+
+    .actions-col {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid #1e293b;
+      color: #64748b;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.75rem;
+      transition: all 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: #475569;
+      color: #e2e8f0;
+    }
+
+    .icon-btn.delete:hover {
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+    }
+
+    .sidebar-pane {
+      background-color: var(--bg-main);
+      padding: 24px 28px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .stat-section h3 {
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .net-balance-val {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--accent-green-bright);
+      letter-spacing: -0.02em;
+    }
+
+    .savings-rate {
+      font-size: 0.82rem;
+      color: var(--accent-green);
+      margin-top: 6px;
+    }
+
+    .overview-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+
+    .overview-row span:first-child {
+      color: var(--text-muted);
+    }
+
+    .overview-val-inc {
+      color: var(--accent-green-bright);
+      font-weight: 700;
+    }
+
+    .overview-val-exp {
+      color: var(--accent-red);
+      font-weight: 700;
+    }
+
+    .overview-val-net {
+      color: var(--accent-green-bright);
+      font-weight: 700;
+    }
+
+    .ratio-bar-container {
+      width: 100%;
+      height: 4px;
+      background-color: #1e293b;
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 12px 0 8px 0;
+    }
+
+    .ratio-bar-fill {
+      height: 100%;
+      background-color: var(--accent-green);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .ratio-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .cat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .cat-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+
+    .cat-item-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #e2e8f0;
+    }
+
+    .cat-item-amount {
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    .cat-bar-bg {
+      width: 100%;
+      height: 3px;
+      background: #1e293b;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .cat-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+    }
+
+    .expense-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .expense-list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .expense-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .expense-item-name {
+      color: #e2e8f0;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .expense-item-meta {
+      color: var(--text-muted);
+      font-size: 0.72rem;
+    }
+
+    .expense-item-amount {
+      color: var(--accent-red);
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .recommendation-list {
+      display: grid;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .recommendation-item {
+      padding: 10px 11px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.7);
+      color: #cbd5e1;
+      font-size: 0.74rem;
+      line-height: 1.55;
+    }
+
+    .recommendation-item.warning { border-left: 3px solid #f59e0b; }
+    .recommendation-item.tip { border-left: 3px solid #38bdf8; }
+    .recommendation-item.positive { border-left: 3px solid var(--accent-green); }
+    .recommendation-item.neutral { border-left: 3px solid #64748b; }
+    .recommendation-status { color: var(--text-muted); font-size: 0.78rem; line-height: 1.5; }
+
+    .emi-dashboard-item {
+      padding: 11px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    .emi-dashboard-title { color: #e2e8f0; font-size: 0.82rem; font-weight: 700; }
+    .emi-dashboard-category { margin-top: 4px; color: var(--text-muted); font-size: 0.7rem; }
+    .emi-dashboard-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; color: var(--text-muted); font-size: 0.7rem; }
+    .emi-dashboard-row strong { color: #cbd5e1; font-variant-numeric: tabular-nums; text-align: right; }
+    .emi-dashboard-row .emi-paid { color: var(--accent-green-bright); }
+    .emi-dashboard-row .emi-remaining { color: #c084fc; }
+    .emi-dashboard-progress { height: 4px; margin-top: 10px; overflow: hidden; border-radius: 99px; background: var(--border-color); }
+    .emi-dashboard-progress-fill { height: 100%; border-radius: inherit; background: #c084fc; }
+    .emi-dashboard-link { display: inline-block; margin-top: 10px; color: #c084fc; font-size: 0.72rem; text-decoration: none; }
+    .emi-dashboard-link:hover { text-decoration: underline; }
+    .emi-dashboard-empty { color: var(--text-muted); font-size: 0.75rem; line-height: 1.5; }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-card h2 {
+      font-size: 1.1rem;
+      color: var(--text-main);
+      margin-bottom: 16px;
+      letter-spacing: 0.05em;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .form-group input, .form-group select {
+      background: #090e1a;
+      border: 1px solid var(--border-color);
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      border-color: var(--accent-green);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse at 70% -20%, rgba(24, 54, 112, .25), transparent 48%),
+        #071126;
+      color: #edf4ff;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 234px minmax(0, 1fr);
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    .app-sidebar {
+      position: sticky;
+      top: 0;
+      display: flex;
+      height: 100vh;
+      flex-direction: column;
+      padding: 22px 15px;
+      border-right: 1px solid rgba(74, 111, 178, .22);
+      background: linear-gradient(180deg, rgba(7, 17, 38, .98), rgba(7, 17, 38, .9));
+    }
+
+    .brand {
+      gap: 13px;
+      margin: 0 9px 28px;
+      color: #f2f7ff;
+      font-size: .88rem;
+      letter-spacing: -.02em;
+      line-height: 1.15;
+      text-decoration: none;
+      text-transform: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 39px;
+      height: 39px;
+      flex: 0 0 39px;
+      place-items: center;
+      border-radius: 13px 4px 13px 4px;
+      background: linear-gradient(145deg, #2ce0b0, #10a982);
+      color: #052e3b;
+      font-size: 1.9rem;
+      font-weight: 900;
+      transform: rotate(-14deg);
+    }
+
+    .brand-copy { display: grid; gap: 1px; }
+    .brand-copy strong { font-size: .9rem; font-weight: 750; }
+    .brand-copy small { margin-top: 6px; color: #7990b6; font-size: .58rem; letter-spacing: .04em; }
+
+    .sidebar-nav { display: grid; gap: 7px; }
+    .nav-link {
+      display: flex;
+      min-height: 41px;
+      align-items: center;
+      gap: 12px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: #a8bbdc;
+      font-size: .76rem;
+      text-decoration: none;
+      transition: background .15s ease, color .15s ease;
+    }
+    .nav-link > span { width: 18px; color: #9db8e8; font-size: 1rem; text-align: center; }
+    .nav-link:hover { background: rgba(31, 64, 111, .35); color: #fff; }
+    .nav-link.active {
+      border-left: 3px solid #22d3a6;
+      background: linear-gradient(90deg, rgba(16, 185, 154, .26), rgba(15, 78, 104, .34));
+      color: #e7fffb;
+    }
+    .nav-link.active > span { color: #8ff7df; }
+
+    .sidebar-note {
+      display: grid;
+      gap: 10px;
+      margin: auto 0 24px;
+      padding: 15px 13px;
+      border: 1px solid rgba(23, 190, 177, .4);
+      border-radius: 10px;
+      background: linear-gradient(145deg, rgba(5, 74, 87, .55), rgba(8, 37, 63, .72));
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .2);
+      color: #dcecff;
+      font-size: .72rem;
+      line-height: 1.5;
+    }
+    .sidebar-note-icon { color: #31dfb6; font-size: 1.7rem; line-height: 1; }
+    .sidebar-note > span:last-child { color: #81b8c5; font-size: .67rem; }
+
+    .app-main { display: flex; min-width: 0; min-height: 100vh; flex-direction: column; }
+    .page-header {
+      min-height: 82px;
+      padding: 14px 24px;
+      border: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      background: transparent;
+    }
+    .page-heading h1 { margin: 0; color: #f3f7ff; font-size: 1.35rem; letter-spacing: -.03em; }
+    .page-heading p { margin-top: 5px; color: #8ba1c7; font-size: .7rem; }
+    .header-actions { align-items: center; gap: 8px; }
+    .month-chip {
+      display: inline-flex;
+      min-height: 36px;
+      align-items: center;
+      gap: 9px;
+      margin-right: 8px;
+      padding: 0 12px;
+      border: 1px solid rgba(74, 111, 178, .25);
+      border-radius: 9px;
+      background: rgba(18, 33, 67, .75);
+      color: #dce7fb;
+      font-size: .7rem;
+      white-space: nowrap;
+    }
+    .month-chip > span:first-child { color: #cbd9f7; font-size: .9rem; }
+    .month-chevron { color: #8ca1c7; }
+    .btn-undo {
+      min-height: 36px;
+      padding: 8px 11px;
+      border-color: rgba(74, 111, 178, .24);
+      border-radius: 8px;
+      background: rgba(18, 33, 67, .8);
+      color: #a9bad9;
+      font-size: .7rem;
+    }
+    .logout-form { display: contents; }
+    .btn-logout {
+      min-height: 36px;
+      padding: 8px 11px;
+      border: 1px solid rgba(74, 111, 178, .24);
+      border-radius: 8px;
+      background: rgba(18, 33, 67, .8);
+      color: #a9bad9;
+      cursor: pointer;
+      font-size: .7rem;
+    }
+    .btn-logout:hover { border-color: #fb7185; color: #fb7185; }
+    .btn-add {
+      min-height: 37px;
+      padding: 0 15px;
+      border-radius: 8px;
+      background: linear-gradient(110deg, #20c997, #20dfb1);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, .16);
+      font-size: .72rem;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+    .dashboard-container {
+      grid-template-columns: minmax(0, 1fr) 322px;
+      gap: 16px;
+      height: calc(100vh - 82px);
+      min-height: 0;
+      padding: 0 20px 16px;
+    }
+    .ledger-pane {
+      min-width: 0;
+      padding: 0;
+      overflow: auto;
+      border: 0;
+    }
+    .filter-bar {
+      min-height: 70px;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 10px 15px;
+      border: 1px solid rgba(56, 93, 153, .38);
+      border-radius: 12px;
+      background: linear-gradient(120deg, rgba(15, 31, 65, .88), rgba(15, 27, 56, .75));
+    }
+    .filter-group { gap: 8px; flex-wrap: wrap; }
+    .filter-label { margin-right: 2px; color: #afc1df; font-size: .7rem; letter-spacing: 0; text-transform: none; }
+    .pill-btn {
+      border-color: rgba(67, 94, 145, .25);
+      border-radius: 9px;
+      background: rgba(27, 44, 81, .72);
+      color: #a7b9d7;
+      font-size: .69rem;
+      padding: 8px 14px;
+    }
+    .pill-btn.active { border-color: transparent; background: linear-gradient(120deg, #16bf91, #25dfb0); color: #042e32; }
+    .filter-select {
+      border-color: rgba(67, 94, 145, .28);
+      border-radius: 9px;
+      background: #111f40;
+      color: #d8e5fb;
+      font-size: .69rem;
+      padding: 8px 12px;
+    }
+    .entry-count { color: #8ea5cd; font-size: .68rem; white-space: nowrap; }
+    .ledger-table {
+      overflow: hidden;
+      border: 1px solid rgba(56, 93, 153, .45);
+      border-radius: 12px;
+      background: rgba(10, 23, 49, .74);
+      box-shadow: 0 16px 45px rgba(0, 0, 0, .16);
+    }
+    .table-header, .entry-row {
+      grid-template-columns: minmax(150px, 1.6fr) minmax(100px, 1fr) minmax(95px, 1fr) minmax(100px, 1fr) 84px;
+      padding-right: 14px;
+      padding-left: 14px;
+    }
+    .table-header {
+      min-height: 46px;
+      align-items: center;
+      border-bottom: 1px solid rgba(56, 93, 153, .32);
+      background: rgba(24, 42, 80, .62);
+      color: #b4c6e5;
+      font-size: .69rem;
+      letter-spacing: 0;
+    }
+    .entry-row {
+      min-height: 60px;
+      padding-top: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(56, 93, 153, .2);
+      font-size: .75rem;
+    }
+    .entry-row:nth-child(even) { background: rgba(24, 42, 78, .28); }
+    .entry-row:hover { background: rgba(38, 68, 121, .32); }
+    .desc-col { gap: 11px; overflow: hidden; color: #e4edff; font-size: .73rem; }
+    .desc-col > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cat-dot {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      place-items: center;
+      border-radius: 50%;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .2);
+    }
+    .cat-col {
+      width: fit-content;
+      max-width: 100%;
+      overflow: hidden;
+      padding: 7px 10px;
+      border: 1px solid rgba(109, 141, 193, .17);
+      border-radius: 99px;
+      background: rgba(42, 68, 112, .4);
+      color: #c4d6f4;
+      font-size: .67rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .date-col { color: #9db0d2; font-size: .69rem; }
+    .amount-col { font-size: .73rem; white-space: nowrap; }
+    .actions-col { justify-content: flex-end; gap: 6px; }
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-color: rgba(80, 112, 169, .22);
+      border-radius: 8px;
+      background: rgba(29, 48, 84, .55);
+      color: #b5c8e8;
+      font-size: .78rem;
+    }
+    .sidebar-pane {
+      gap: 12px;
+      padding: 0;
+      overflow-y: auto;
+      background: transparent;
+    }
+    .stat-section {
+      padding: 15px;
+      border: 1px solid rgba(56, 93, 153, .4);
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(15, 31, 65, .95), rgba(11, 25, 52, .94));
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .14);
+    }
+    .stat-section h3 {
+      margin-bottom: 12px;
+      color: #91a9d0;
+      font-size: .64rem;
+      letter-spacing: .08em;
+    }
+    .sidebar-pane > .stat-section:first-child {
+      border-color: rgba(102, 80, 224, .5);
+      background: linear-gradient(115deg, rgba(70, 36, 150, .53), rgba(11, 101, 112, .48));
+    }
+    .net-balance-val { color: #1fe1b6; font-size: 1.75rem; }
+    .savings-rate { color: #20d9b1; font-size: .72rem; }
+    .overview-row { margin-bottom: 11px; font-size: .72rem; }
+    .overview-row:last-child { margin-bottom: 0; padding-top: 10px; border-top: 1px solid rgba(56, 93, 153, .28); }
+    .overview-row span:first-child { color: #a7bbdc; }
+    .cat-item { margin-bottom: 11px; }
+    .cat-item-header { font-size: .7rem; }
+    .cat-item-title { color: #cbd9ef; }
+    .cat-item-amount { color: #c7d7f2; font-size: .68rem; }
+    .cat-bar-bg { height: 4px; }
+    .expense-list { gap: 7px; }
+    .expense-list-item { padding: 8px 9px; border-radius: 8px; background: rgba(9, 21, 45, .55); }
+    .expense-item-name { font-size: .7rem; }
+    .expense-item-meta { font-size: .63rem; }
+    .expense-item-amount { font-size: .68rem; }
+    .recommendation-list { gap: 7px; margin-top: 0; }
+    .recommendation-item { padding: 9px; border-color: rgba(69, 100, 153, .3); border-radius: 8px; background: rgba(9, 21, 45, .6); font-size: .67rem; line-height: 1.45; }
+    .emi-dashboard-item { padding: 0; border: 0; background: transparent; }
+    .emi-summary-layout { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 12px; align-items: center; }
+    .emi-progress-ring {
+      display: grid;
+      width: 74px;
+      aspect-ratio: 1;
+      place-items: center;
+      border-radius: 50%;
+      background: conic-gradient(#25d6a6 var(--emi-progress), #21385c 0);
+      position: relative;
+    }
+    .emi-progress-ring::before { position: absolute; width: 78%; aspect-ratio: 1; border-radius: 50%; background: #101d3b; content: ""; }
+    .emi-progress-ring span { z-index: 1; color: #e5edff; font-size: .67rem; font-weight: 700; }
+    .emi-detail-column { min-width: 0; }
+    .emi-dashboard-title { overflow: hidden; font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
+    .emi-dashboard-category { margin-top: 3px; font-size: .63rem; }
+    .emi-dashboard-row { margin-top: 7px; font-size: .62rem; }
+    .emi-dashboard-row strong { font-size: .62rem; }
+    .emi-dashboard-progress { height: 5px; margin-top: 13px; }
+    .emi-dashboard-link { margin-top: 8px; font-size: .65rem; }
+
+    @media (max-width: 1250px) {
+      .app-shell { grid-template-columns: 200px minmax(0, 1fr); }
+      .dashboard-container { grid-template-columns: minmax(0, 1fr) 290px; gap: 12px; padding-right: 14px; padding-left: 14px; }
+      .page-header { padding-right: 16px; padding-left: 16px; }
+      .header-actions { gap: 5px; }
+      .month-chip { margin-right: 2px; }
+      .btn-undo { padding-right: 8px; padding-left: 8px; }
+      .table-header, .entry-row {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, .9fr) minmax(0, 1fr) 64px;
+        padding-right: 8px;
+        padding-left: 8px;
+      }
+      .table-header > div, .entry-row > div { min-width: 0; }
+      .cat-col { min-width: 0; }
+      .icon-btn { width: 26px; height: 27px; }
+      .actions-col { gap: 4px; }
+    }
+
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 180px minmax(0, 1fr); }
+      .dashboard-container { grid-template-columns: minmax(0, 1fr); height: auto; }
+      .ledger-pane { overflow: visible; }
+      .sidebar-pane { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+      .sidebar-pane > .stat-section:first-child { grid-column: 1 / -1; }
+      .page-header { align-items: flex-start; }
+      .header-actions { flex-wrap: wrap; justify-content: flex-end; }
+    }
+
+    @media (max-width: 700px) {
+      .app-shell { display: block; }
+      .app-sidebar { position: static; width: 100%; height: auto; padding: 12px 14px; border-right: 0; border-bottom: 1px solid rgba(74, 111, 178, .22); }
+      .brand { margin: 0 2px 12px; }
+      .sidebar-nav { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 3px; }
+      .nav-link { min-width: max-content; min-height: 36px; padding: 0 10px; font-size: .68rem; }
+      .nav-link > span { width: auto; }
+      .sidebar-note { display: none; }
+      .app-main { min-height: 0; }
+      .page-header { min-height: 0; flex-direction: column; gap: 12px; padding: 16px 14px; }
+      .page-heading h1 { font-size: 1.15rem; }
+      .header-actions { width: 100%; justify-content: flex-start; }
+      .month-chip { display: none; }
+      .dashboard-container { gap: 14px; padding: 0 12px 14px; }
+      .ledger-pane { overflow-x: auto; }
+      .filter-bar { align-items: flex-start; flex-direction: column; padding: 12px; }
+      .filter-group { width: 100%; }
+      .ledger-table { min-width: 680px; }
+      .sidebar-pane { grid-template-columns: 1fr; }
+      .sidebar-pane > .stat-section:first-child { grid-column: auto; }
+      .transaction-search-grid { grid-template-columns: minmax(0, 1fr); }
+      .transaction-search-form { align-items: flex-end; }
+      .transaction-search-form .pill-btn { white-space: nowrap; }
+      .search-result-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .transaction-sort { width: 100%; }
+      .transaction-sort .filter-select { flex: 1; }
+      .category-explorer form { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="app-sidebar">
+      <a class="brand" href="/" aria-label="Expense Tracker home">
+        <span class="brand-mark" aria-hidden="true">↗</span>
+        <span class="brand-copy">
+          <strong>Expense</strong>
+          <strong>Tracker</strong>
+          <small>Plan · Track · Achieve</small>
+        </span>
+      </a>
+     <nav class="sidebar-nav" aria-label="Main navigation">
+    <a class="nav-link active" href="#dashboard">
+        <span aria-hidden="true">⌂</span>Dashboard
+    </a>
+    <a class="nav-link" href="#entriesList">
+        <span aria-hidden="true">▣</span>Transactions
+    </a>
+    <a class="nav-link" href="#byCategoryList">
+        <span aria-hidden="true">◉</span>Categories
+    </a>
+    <a class="nav-link" href="/graph">
+        <span aria-hidden="true">▥</span>Reports
+    </a>
+    <a class="nav-link" href="/emi">
+        <span aria-hidden="true">◷</span>EMI tracker
+    </a>
+    <a class="nav-link" href="/calculator">
+        <span aria-hidden="true">＋</span>Calculator
+    </a>
+    <a class="nav-link" href="/spending-reset">
+        <span aria-hidden="true">◎</span>Spending Reset
+    </a>
+</nav>
+      <div class="sidebar-note">
+        <span class="sidebar-note-icon" aria-hidden="true">◎</span>
+        <strong>Small steps today, big goals tomorrow!</strong>
+        <span>Save more<br />Live better</span>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="page-header">
+        <div class="page-heading">
+          <h1>Expense Tracker</h1>
+          <p>Keep track of your spending and build a better tomorrow</p>
+        </div>
+        <div class="header-actions">
+          <span class="month-chip"><span aria-hidden="true">▦</span> September 2026 <span class="month-chevron">⌄</span></span>
+          <button class="btn-undo" onclick="triggerUndo()" title="Undo the last added transaction">↶ Undo</button>
+          <button class="btn-add" onclick="openModal()">＋ Add Entry</button>
+          <form class="logout-form" action="/logout" method="post">
+            <button class="btn-logout" type="submit">Log out</button>
+          </form>
+        </div>
+      </header>
+
+  <!-- Main Split Dashboard -->
+  <div class="dashboard-container" id="dashboard">
+    <!-- Left Pane: Ledger -->
+    <div class="ledger-pane">
+      <div class="filter-bar">
+        <div class="filter-group">
+          <span class="filter-label">Filter</span>
+          <button class="pill-btn active" id="filterAll" onclick="setFilter('all')">All</button>
+          <button class="pill-btn" id="filterIncome" onclick="setFilter('income')">Income</button>
+          <button class="pill-btn" id="filterExpense" onclick="setFilter('expense')">Expense</button>
+          <select class="filter-select" id="catFilter" onchange="applyFilters()">
+            <option value="all">All Categories</option>
+          </select>
+        </div>
+        <div class="entry-count" id="entryCount">0 entries</div>
+      </div>
+
+      <section class="transaction-search-section" aria-labelledby="transactionSearchTitle">
+        <h2 id="transactionSearchTitle">Transaction Search</h2>
+        <div class="transaction-search-grid">
+          <div class="transaction-search-panel">
+            <h3>Search by Description</h3>
+            <form class="transaction-search-form" id="linearSearchForm">
+              <div class="transaction-search-field">
+                <label for="linearSearchInput">Search by Description</label>
+                <input id="linearSearchInput" type="search" autocomplete="off" placeholder="e.g. Groceries" />
+              </div>
+              <button class="pill-btn active" type="submit">Search</button>
+            </form>
+            <p id="linearSearchStatus" class="transaction-search-status" role="status" aria-live="polite"></p>
+            <div id="linearSearchResults" class="transaction-search-results"></div>
+          </div>
+          <div class="transaction-search-panel">
+            <h3>Search by Transaction ID</h3>
+            <form class="transaction-search-form" id="binarySearchForm">
+              <div class="transaction-search-field">
+                <label for="binarySearchInput">Search by Transaction ID</label>
+                <input id="binarySearchInput" type="number" step="any" inputmode="numeric" autocomplete="off" placeholder="e.g. 108" />
+              </div>
+              <button class="pill-btn active" type="submit">Search</button>
+            </form>
+            <p id="binarySearchStatus" class="transaction-search-status" role="status" aria-live="polite"></p>
+            <div id="binarySearchResults" class="transaction-search-results"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="transaction-tools">
+        <div class="transaction-sort">
+          <select class="filter-select" id="sortDirection" aria-label="Sort transactions by amount">
+            <option value="ascending">Amount: Low to High</option>
+            <option value="descending">Amount: High to Low</option>
+          </select>
+          <button class="pill-btn" id="sortTransactions" type="button">Sort</button>
+        </div>
+        <p id="transactionStatus" class="transaction-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="ledger-table">
+        <div class="table-header">
+          <div>Description</div>
+          <div>Category</div>
+          <div>Date</div>
+          <div>Amount</div>
+          <div>Actions</div>
+        </div>
+        <div id="entriesList"></div>
+      </div>
+    </div>
+
+    <!-- Right Pane: Analytics & Summary -->
+    <div class="sidebar-pane">
+      <div class="stat-section">
+        <h3>Net Balance</h3>
+        <div class="net-balance-val" id="netBalanceVal">+₹0.00</div>
+        <div class="savings-rate" id="savingsRateVal">0% savings rate</div>
+      </div>
+
+      <div class="stat-section">
+        <h3>Overview</h3>
+        <div class="overview-row">
+          <span>Total Income</span>
+          <span class="overview-val-inc" id="totalIncomeVal">₹0.00</span>
+        </div>
+        <div class="overview-row">
+          <span>Total Expenses</span>
+          <span class="overview-val-exp" id="totalExpensesVal">₹0.00</span>
+        </div>
+        <div class="overview-row">
+          <span>Net Balance</span>
+          <span class="overview-val-net" id="sideNetBalanceVal">₹0.00</span>
+        </div>
+      </div>
+
+      <div class="stat-section">
+        <h3>EMI Summary</h3>
+        <div id="emiDashboardSummary" aria-live="polite">
+          <div class="emi-dashboard-empty">Loading saved EMI details...</div>
+        </div>
+      </div>
+
+      <div class="stat-section">
+        <h3>Smart Budget Recommendations</h3>
+        <div id="recommendations" class="recommendation-list" aria-live="polite">
+          <div class="recommendation-status">Analyzing your transactions...</div>
+        </div>
+      </div>
+
+      <div class="stat-section">
+        <h3>Expense Ratio</h3>
+        <div class="ratio-bar-container">
+          <div class="ratio-bar-fill" id="ratioBarFill"></div>
+        </div>
+        <div class="ratio-labels">
+          <span>0%</span>
+          <span id="ratioSpentText">0% spent</span>
+          <span>100%</span>
+        </div>
+      </div>
+
+      <div class="stat-section">
+        <h3>By Category</h3>
+        <div id="byCategoryList"></div>
+        <details class="category-explorer">
+          <summary>Explore related spending</summary>
+          <form id="categoryExplorerForm">
+            <select id="categoryExplorerSelect" aria-label="Select a category"></select>
+            <button class="pill-btn" type="submit">Find related</button>
+          </form>
+          <p id="categoryExplorerResult" class="category-explorer-result" role="status" aria-live="polite"></p>
+        </details>
+      </div>
+
+      <div class="stat-section">
+        <h3>Expense List</h3>
+        <div id="expenseList" class="expense-list"></div>
+      </div>
+
+    </div>
+  </div>
+    </div>
+  </div>
+
+  <!-- Modal for Creating a Linked List Record -->
+  <div class="modal-overlay" id="entryModal">
+    <div class="modal-card">
+      <h2>+ Add Ledger Entry</h2>
+      <div class="form-group">
+        <label>Description</label>
+        <input type="text" id="mDesc" placeholder="e.g. Metro Pass, Groceries" />
+      </div>
+      <div class="form-group">
+        <label>Type</label>
+        <select id="mType" onchange="syncCategories()">
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="mCategory">
+          <option value="Food">Food</option>
+          <option value="Housing">Housing</option>
+          <option value="Transport">Transport</option>
+          <option value="Entertainment">Entertainment</option>
+          <option value="Health">Health</option>
+          <option value="Savings">Savings</option>
+          <option value="Income">Income</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Amount (₹)</label>
+        <input type="number" id="mAmt" step="0.01" placeholder="0.00" />
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="mDate" value="2026-09-07" />
+      </div>
+      <div class="modal-footer">
+        <button class="pill-btn" onclick="closeModal()">Cancel</button>
+        <button class="btn-add" onclick="submitEntry()">Save Entry</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let rawEntries = [];
+    let currentTypeFilter = 'all';
+    let transactionView = null;
+
+    const categoryColors = {
+      'Food': '#f59e0b',
+      'Entertainment': '#c084fc',
+      'Income': '#34d399',
+      'Transport': '#38bdf8',
+      'Housing': '#34d399',
+      'Health': '#fb7185',
+      'Savings': '#2dd4bf',
+      'General': '#94a3b8'
+    };
+
+    const categoryIcons = {
+      'Food': '🛒',
+      'Entertainment': '▶',
+      'Income': '₹',
+      'Freelance': '₹',
+      'Investments': '↗',
+      'Transport': '▰',
+      'Housing': '⌂',
+      'Health': '✚',
+      'Savings': '◉',
+      'General': '•'
+    };
+
+    function openModal() {
+      document.getElementById('entryModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('entryModal').classList.remove('active');
+    }
+
+    function setFilter(type) {
+      currentTypeFilter = type;
+      ['all', 'income', 'expense'].forEach(t => {
+        const id = 'filter' + t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById(id).classList.toggle('active', t === type);
+      });
+      applyFilters();
+    }
+
+    async function fetchLedger() {
+      try {
+        const res = await fetch('/api/entries');
+        const data = await res.json();
+        rawEntries = data.entries;
+        transactionView = null;
+        document.getElementById('transactionStatus').textContent = '';
+        clearTransactionSearchResults();
+        populateCategoryFilter();
+        applyFilters();
+        updateSummary();
+        renderEmiDashboard();
+      } catch (err) {
+        console.error('Fetch error:', err);
+      }
+    }
+
+    function populateCategoryFilter() {
+      const select = document.getElementById('catFilter');
+      const selectedCategory = select.value;
+      const cats = [...new Set(rawEntries.map(e => e.category))];
+      select.replaceChildren(new Option('All Categories', 'all'));
+      cats.forEach(category => select.add(new Option(category, category)));
+      select.value = cats.includes(selectedCategory) ? selectedCategory : 'all';
+
+      const exploreSelect = document.getElementById('categoryExplorerSelect');
+      const previousCategory = exploreSelect.value;
+      const expenseCategories = [...new Set(
+        rawEntries.filter(entry => entry.type === 'expense').map(entry => entry.category)
+      )];
+      exploreSelect.replaceChildren();
+      if (expenseCategories.length === 0) {
+        exploreSelect.add(new Option('No expense categories', ''));
+      } else {
+        expenseCategories.forEach(category => exploreSelect.add(new Option(category, category)));
+        exploreSelect.value = expenseCategories.includes(previousCategory)
+          ? previousCategory
+          : expenseCategories[0];
+      }
+    }
+
+    function applyFilters() {
+      const catVal = document.getElementById('catFilter').value;
+      const sourceEntries = transactionView || rawEntries;
+      const filtered = sourceEntries.filter(item => {
+        const typeMatch = (currentTypeFilter === 'all') || (item.type === currentTypeFilter);
+        const catMatch = (catVal === 'all') || (item.category === catVal);
+        return typeMatch && catMatch;
+      });
+      renderRows(filtered);
+    }
+
+    function renderRows(items) {
+      const container = document.getElementById('entriesList');
+      document.getElementById('entryCount').textContent = `${items.length} entries`;
+
+      if (items.length === 0) {
+        container.innerHTML = '<div style="padding: 24px 0; color: #64748b;">No entries found.</div>';
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        const dotColor = categoryColors[item.category] || '#94a3b8';
+        const isInc = item.type === 'income';
+        const sign = isInc ? '+' : '-';
+        const amtClass = isInc ? 'income' : 'expense';
+        const formattedAmount = `${sign}₹${item.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+        return `
+          <div class="entry-row">
+            <div class="desc-col">
+              <span class="cat-dot" style="background: linear-gradient(145deg, ${dotColor}, ${dotColor}99);" aria-hidden="true">${categoryIcons[item.category] || '•'}</span>
+              <span>${escapeHtml(item.description)}</span>
+            </div>
+            <div class="cat-col" style="border-color: ${dotColor}55; background-color: ${dotColor}22; color: ${dotColor};">${escapeHtml(item.category)}</div>
+            <div class="date-col">${escapeHtml(item.date)}</div>
+            <div class="amount-col ${amtClass}">${formattedAmount}</div>
+            <div class="actions-col">
+              <button class="icon-btn" title="Edit">✎</button>
+              <button class="icon-btn delete" onclick="deleteEntry(${item.id})" title="Delete transaction">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateSummary() {
+      let income = 0;
+      let expenses = 0;
+      const catExpenses = {};
+
+      rawEntries.forEach(item => {
+        if (item.type === 'income') {
+          income += item.amount;
+        } else {
+          expenses += item.amount;
+          catExpenses[item.category] = (catExpenses[item.category] || 0) + item.amount;
+        }
+      });
+
+      const net = income - expenses;
+      const savingsRate = income > 0 ? Math.max(0, ((net / income) * 100)).toFixed(1) : 0;
+      const spentPercent = income > 0 ? Math.min(100, (expenses / income) * 100).toFixed(1) : 0;
+
+      // Update Top Metrics
+      const netSign = net >= 0 ? '+' : '-';
+      document.getElementById('netBalanceVal').textContent = `${netSign}₹${Math.abs(net).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      document.getElementById('savingsRateVal').textContent = `${savingsRate}% savings rate`;
+
+      // Update Overview
+      document.getElementById('totalIncomeVal').textContent = `₹${income.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      document.getElementById('totalExpensesVal').textContent = `₹${expenses.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      document.getElementById('sideNetBalanceVal').textContent = `${netSign}₹${Math.abs(net).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      renderRecommendations();
+
+      // Update Ratio Bar
+      document.getElementById('ratioBarFill').style.width = `${spentPercent}%`;
+      document.getElementById('ratioSpentText').textContent = `${spentPercent}% spent`;
+
+      // Render Categories
+      const catList = document.getElementById('byCategoryList');
+      const sortedCats = Object.entries(catExpenses).sort((a, b) => b[1] - a[1]);
+
+      catList.innerHTML = sortedCats.map(([cat, amt]) => {
+        const color = categoryColors[cat] || '#38bdf8';
+        const percent = expenses > 0 ? (amt / expenses) * 100 : 0;
+        return `
+          <div class="cat-item">
+            <div class="cat-item-header">
+              <div class="cat-item-title">
+                <span class="cat-dot" style="background-color: ${color};"></span>
+                <span>${cat}</span>
+              </div>
+              <span class="cat-item-amount">₹${amt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+            </div>
+            <div class="cat-bar-bg">
+              <div class="cat-bar-fill" style="width: ${percent}%; background-color: ${color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const expenseList = document.getElementById('expenseList');
+      const expenseEntries = rawEntries
+        .filter(item => item.type === 'expense')
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      if (expenseEntries.length === 0) {
+        expenseList.innerHTML = '<div style="color: #64748b; font-size: 0.8rem;">No expenses yet.</div>';
+        return;
+      }
+
+      expenseList.innerHTML = expenseEntries.map(item => `
+        <div class="expense-list-item">
+          <div class="expense-item-info">
+            <span class="expense-item-name">${item.description}</span>
+            <span class="expense-item-meta">${item.category} • ${item.date}</span>
+          </div>
+          <div class="expense-item-amount">-₹${Number(item.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderRecommendations() {
+      const container = document.getElementById('recommendations');
+      const expenseEntries = rawEntries.filter(item => item.type === 'expense');
+      if (expenseEntries.length === 0) {
+        container.innerHTML = '<div class="recommendation-status">Add some expenses to get personalized suggestions.</div>';
+        return;
+      }
+
+      const monthlyCategoryTotals = {};
+      expenseEntries.forEach(entry => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) return;
+        const month = entry.date.slice(0, 7);
+        monthlyCategoryTotals[month] = monthlyCategoryTotals[month] || {};
+        monthlyCategoryTotals[month][entry.category] =
+          (monthlyCategoryTotals[month][entry.category] || 0) + Number(entry.amount);
+      });
+
+      const recommendations = [];
+      const months = Object.keys(monthlyCategoryTotals).sort();
+      if (months.length >= 2) {
+        const latestMonth = months[months.length - 1];
+        const [year, month] = latestMonth.split('-').map(Number);
+        const previousMonth = new Date(year, month - 2, 1);
+        const previousKey = `${previousMonth.getFullYear()}-${String(previousMonth.getMonth() + 1).padStart(2, '0')}`;
+        const previousTotals = monthlyCategoryTotals[previousKey];
+        if (previousTotals) {
+          Object.entries(monthlyCategoryTotals[latestMonth]).forEach(([category, amount]) => {
+            const previousAmount = previousTotals[category] || 0;
+            if (previousAmount <= 0 || amount <= previousAmount) return;
+            const increase = (amount - previousAmount) / previousAmount * 100;
+            if (increase >= 10) {
+              recommendations.push({
+                kind: 'warning',
+                text: `⚠️ ${escapeHtml(category)} spending is ${increase.toFixed(0)}% higher than the previous month (${formatCurrency(amount)} vs. ${formatCurrency(previousAmount)}).`
+              });
+            }
+          });
+        }
+      }
+
+      const entertainmentTotal = expenseEntries
+        .filter(entry => entry.category.toLowerCase() === 'entertainment')
+        .reduce((sum, entry) => sum + Number(entry.amount), 0);
+      if (entertainmentTotal > 0) {
+        const suggestedReduction = Math.min(1000, Math.max(50, Math.round(entertainmentTotal * 0.2 / 50) * 50));
+        recommendations.push({
+          kind: 'tip',
+          text: `💡 Entertainment spending totals ${formatCurrency(entertainmentTotal)}. Cutting about ${formatCurrency(suggestedReduction)} could leave more available for savings.`
+        });
+      }
+
+      const categoryTotals = {};
+      expenseEntries.forEach(entry => {
+        categoryTotals[entry.category] = (categoryTotals[entry.category] || 0) + Number(entry.amount);
+      });
+      const [topCategory, topAmount] = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1])[0];
+      const totalExpenses = expenseEntries.reduce((sum, entry) => sum + Number(entry.amount), 0);
+      const totalIncome = rawEntries
+        .filter(entry => entry.type === 'income')
+        .reduce((sum, entry) => sum + Number(entry.amount), 0);
+      if (topCategory && !recommendations.some(item => item.kind === 'warning')) {
+        recommendations.push({
+          kind: 'neutral',
+          text: `📊 ${escapeHtml(topCategory)} is your largest tracked category at ${formatCurrency(topAmount)} (${(topAmount / totalExpenses * 100).toFixed(1)}% of expenses). Review its transactions for possible savings.`
+        });
+      }
+      if (totalIncome > 0 && totalExpenses < totalIncome) {
+        recommendations.push({
+          kind: 'positive',
+          text: `✅ Your recorded income exceeds expenses by ${formatCurrency(totalIncome - totalExpenses)}. Keep tracking to maintain this balance.`
+        });
+      }
+
+      container.innerHTML = recommendations.map(item =>
+        `<div class="recommendation-item ${item.kind}">${item.text}</div>`
+      ).join('');
+    }
+
+    function formatCurrency(amount) {
+      return `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    function renderTransactionSearchResult(record) {
+      const transactionType = String(record.type || '');
+      return `
+        <article class="search-result-card">
+          <div class="search-result-heading">
+            <strong>${escapeHtml(record.description)}</strong>
+            <span>Transaction #${escapeHtml(record.id)}</span>
+          </div>
+          <dl class="search-result-details">
+            <div><dt>Category</dt><dd>${escapeHtml(record.category)}</dd></div>
+            <div><dt>Transaction Type</dt><dd>${escapeHtml(transactionType.charAt(0).toUpperCase() + transactionType.slice(1))}</dd></div>
+            <div><dt>Amount</dt><dd>${formatCurrency(Number(record.amount))}</dd></div>
+            <div><dt>Date</dt><dd>${escapeHtml(record.date)}</dd></div>
+          </dl>
+        </article>
+      `;
+    }
+
+    function clearTransactionSearchResults() {
+      document.getElementById('linearSearchStatus').textContent = '';
+      document.getElementById('linearSearchResults').replaceChildren();
+      document.getElementById('binarySearchStatus').textContent = '';
+      document.getElementById('binarySearchResults').replaceChildren();
+    }
+
+    async function searchTransactions(event, algorithm) {
+      event.preventDefault();
+      const isLinear = algorithm === 'linear_search';
+      const input = document.getElementById(isLinear ? 'linearSearchInput' : 'binarySearchInput');
+      const status = document.getElementById(isLinear ? 'linearSearchStatus' : 'binarySearchStatus');
+      const resultsContainer = document.getElementById(isLinear ? 'linearSearchResults' : 'binarySearchResults');
+      const query = input.value.trim();
+      resultsContainer.replaceChildren();
+
+      if (!query) {
+        status.textContent = isLinear
+          ? 'Enter a description to search.'
+          : 'Enter a transaction ID to search.';
+        return;
+      }
+
+      let payload;
+      if (isLinear) {
+        payload = {algorithm, keyword: query};
+      } else {
+        const transactionId = Number(query);
+        if (!Number.isSafeInteger(transactionId)) {
+          status.textContent = 'Enter a valid whole transaction ID.';
+          return;
+        }
+        payload = {algorithm, id: transactionId};
+      }
+
+      status.textContent = 'Searching transactions...';
+      try {
+        const response = await fetch('/api/algorithms/run', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Transaction search could not be completed.');
+
+        if (isLinear) {
+          if (!Array.isArray(data.result)) throw new Error('Search returned an unexpected response.');
+          if (data.result.length === 0) {
+            status.textContent = 'No matching transactions found.';
+            return;
+          }
+          status.textContent = `${data.result.length} matching ${data.result.length === 1 ? 'transaction' : 'transactions'} found.`;
+          resultsContainer.innerHTML = data.result.map(renderTransactionSearchResult).join('');
+          return;
+        }
+
+        if (data.result === null) {
+          status.textContent = 'Transaction ID not found.';
+          return;
+        }
+        if (typeof data.result !== 'object' || Array.isArray(data.result)) {
+          throw new Error('Search returned an unexpected response.');
+        }
+        status.textContent = 'Transaction found.';
+        resultsContainer.innerHTML = renderTransactionSearchResult(data.result);
+      } catch (error) {
+        status.textContent = error.message || 'Transaction search could not be completed.';
+      }
+    }
+
+    async function sortTransactions() {
+      const direction = document.getElementById('sortDirection').value;
+      const status = document.getElementById('transactionStatus');
+      status.textContent = 'Sorting transactions...';
+      try {
+        const response = await fetch('/api/transactions/sort', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({direction})
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Transactions could not be sorted.');
+        transactionView = data.results;
+        applyFilters();
+        status.textContent = `Transactions sorted by amount (${direction}).`;
+      } catch (error) {
+        status.textContent = error.message || 'Transactions could not be sorted.';
+      }
+    }
+
+    async function exploreRelatedCategories(event) {
+      event.preventDefault();
+      const category = document.getElementById('categoryExplorerSelect').value;
+      const output = document.getElementById('categoryExplorerResult');
+      if (!category) {
+        output.textContent = 'Add an expense before exploring related categories.';
+        return;
+      }
+      output.textContent = 'Finding related spending...';
+      try {
+        const response = await fetch('/api/categories/related', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({category})
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Related spending could not be loaded.');
+        output.textContent = data.related_categories.length
+          ? `${category} is connected with: ${data.related_categories.join(', ')}.`
+          : `No other recorded spending categories are connected with ${category}.`;
+      } catch (error) {
+        output.textContent = error.message || 'Related spending could not be loaded.';
+      }
+    }
+
+    function renderEmiDashboard() {
+      const container = document.getElementById('emiDashboardSummary');
+      try {
+        const saved = localStorage.getItem('smartBudgetPlanner.emiSummary');
+        if (!saved) {
+          container.innerHTML = '<div class="emi-dashboard-empty">No EMI saved yet. Add one to see your payment progress here.</div><a class="emi-dashboard-link" href="/emi">Add EMI details →</a>';
+          return;
+        }
+
+        const summary = JSON.parse(saved);
+        if (!summary || !Number.isFinite(summary.total) || !Number.isFinite(summary.paid) ||
+            summary.total <= 0 || summary.paid < 0 || summary.paid > summary.total) {
+          container.innerHTML = '<div class="emi-dashboard-empty">Saved EMI details are incomplete. Update them to show the summary here.</div><a class="emi-dashboard-link" href="/emi">Update EMI details →</a>';
+          return;
+        }
+
+        const itemName = typeof summary.itemName === 'string' && summary.itemName.trim()
+          ? summary.itemName
+          : 'EMI item';
+        const category = typeof summary.category === 'string' && summary.category.trim()
+          ? summary.category
+          : 'Other';
+        const remaining = summary.total - summary.paid;
+        const progress = summary.paid / summary.total * 100;
+        container.innerHTML = `
+          <div class="emi-dashboard-item">
+            <div class="emi-summary-layout">
+              <div class="emi-progress-ring" style="--emi-progress: ${progress}%" aria-hidden="true"><span>${Math.round(progress)}%</span></div>
+              <div class="emi-detail-column">
+                <div class="emi-dashboard-title">${escapeHtml(itemName)}</div>
+                <div class="emi-dashboard-category">${escapeHtml(category)}</div>
+                <div class="emi-dashboard-row"><span>Total</span><strong>${formatCurrency(summary.total)}</strong></div>
+                <div class="emi-dashboard-row"><span>Paid</span><strong class="emi-paid">${formatCurrency(summary.paid)}</strong></div>
+                <div class="emi-dashboard-row"><span>Remaining</span><strong class="emi-remaining">${formatCurrency(remaining)}</strong></div>
+              </div>
+            </div>
+            <div class="emi-dashboard-progress" role="progressbar" aria-label="${escapeHtml(itemName)} EMI paid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress)}">
+              <div class="emi-dashboard-progress-fill" style="width: ${progress}%"></div>
+            </div>
+            <a class="emi-dashboard-link" href="/emi">Edit EMI details →</a>
+          </div>
+        `;
+      } catch (error) {
+        console.error('Unable to load EMI summary for dashboard:', error);
+        container.innerHTML = '<div class="emi-dashboard-empty">Unable to load saved EMI details in this browser.</div><a class="emi-dashboard-link" href="/emi">Open EMI page →</a>';
+      }
+    }
+
+    async function submitEntry() {
+      const desc = document.getElementById('mDesc').value.trim();
+      const type = document.getElementById('mType').value;
+      const cat = document.getElementById('mCategory').value;
+      const amt = parseFloat(document.getElementById('mAmt').value);
+      const date = document.getElementById('mDate').value;
+
+      if (!desc || !cat || !date || isNaN(amt) || amt <= 0) {
+        alert('Please fill all fields with valid data.');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/add-entry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ description: desc, category: cat, type: type, amount: amt, date: date })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'The transaction could not be added.');
+
+        closeModal();
+        document.getElementById('mDesc').value = '';
+        document.getElementById('mAmt').value = '';
+        fetchLedger();
+      } catch (error) {
+        alert(error.message || 'The transaction could not be added.');
+      }
+    }
+
+    async function deleteEntry(id) {
+      try {
+        const response = await fetch('/api/delete-entry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: id })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'The transaction could not be deleted.');
+        if (data.status === 'not_found') throw new Error('The transaction was not found.');
+        fetchLedger();
+      } catch (error) {
+        alert(error.message || 'The transaction could not be deleted.');
+      }
+    }
+
+    async function triggerUndo() {
+      const res = await fetch('/api/undo', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        fetchLedger();
+      } else {
+        alert(data.message);
+      }
+    }
+
+    function syncCategories() {
+      const type = document.getElementById('mType').value;
+      const catSelect = document.getElementById('mCategory');
+      if (type === 'income') {
+        catSelect.innerHTML = '<option value="Income">Income</option><option value="Freelance">Freelance</option><option value="Investments">Investments</option>';
+      } else {
+        catSelect.innerHTML = `
+          <option value="Food">Food</option>
+          <option value="Housing">Housing</option>
+          <option value="Transport">Transport</option>
+          <option value="Entertainment">Entertainment</option>
+          <option value="Health">Health</option>
+          <option value="Savings">Savings</option>
+        `;
+      }
+    }
+
+    // Initial load
+    renderEmiDashboard();
+    fetchLedger();
+    document.getElementById('linearSearchForm').addEventListener('submit', event => searchTransactions(event, 'linear_search'));
+    document.getElementById('binarySearchForm').addEventListener('submit', event => searchTransactions(event, 'binary_search'));
+    document.getElementById('sortTransactions').addEventListener('click', sortTransactions);
+    document.getElementById('categoryExplorerForm').addEventListener('submit', exploreRelatedCategories);
+  </script>
+</body>
+</html>

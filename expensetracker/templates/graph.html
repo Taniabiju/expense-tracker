@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spending Reports | Expense Tracker</title>
+  <style>
+    :root {
+      --bg: #0a0f1d;
+      --panel: #0f172a;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #34d399;
+      --red: #fb7185;
+    }
+    * { box-sizing: border-box; font-family: 'SF Mono', Monaco, Inconsolata, 'Courier New', monospace; }
+    body { margin: 0; min-height: 100vh; padding: 28px; background: var(--bg); color: var(--text); }
+    .page { width: min(100%, 1120px); margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 1.1rem; letter-spacing: .08em; text-transform: uppercase; }
+    a { border: 1px solid var(--border); border-radius: 5px; padding: 9px 12px; color: var(--muted); font-size: .8rem; text-decoration: none; }
+    a:hover { border-color: #475569; color: var(--text); }
+    .overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    .metric, .chart-card { border: 1px solid var(--border); border-radius: 9px; background: var(--panel); }
+    .metric { padding: 16px; }
+    .metric-label { color: var(--muted); font-size: .72rem; }
+    .metric-value { margin-top: 8px; font-size: 1.05rem; font-weight: 700; }
+    .metric.income .metric-value { color: var(--green); }
+    .metric.expenses .metric-value { color: var(--red); }
+    .filter-card, .chart-card { border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(145deg, #111b31, var(--panel) 62%); box-shadow: 0 18px 45px rgba(0, 0, 0, .18); }
+    .filter-card { margin-bottom: 16px; padding: 20px; }
+    .filter-card h2 { margin: 0 0 6px; font-size: .9rem; }
+    .chart-description { margin: 0 0 18px; color: var(--muted); font-size: .75rem; line-height: 1.5; }
+    .period-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .period-button { min-height: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 5px; background: #090e1a; color: var(--muted); cursor: pointer; font-size: .75rem; }
+    .period-button:hover { border-color: #475569; color: var(--text); }
+    .period-button[aria-pressed="true"] { border-color: var(--green); background: #11251f; color: var(--green); }
+    .period-summary { min-height: 1.2em; margin: 0; color: var(--muted); font-size: .72rem; }
+    .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .chart-card { min-width: 0; padding: 20px; }
+    .chart-card.wide { grid-column: 1 / -1; }
+    .chart-card h3 { margin: 0 0 5px; font-size: .85rem; }
+    .chart-subtitle { margin: 0 0 16px; color: var(--muted); font-size: .7rem; }
+    .chart-layout { display: grid; grid-template-columns: minmax(190px, .9fr) minmax(0, 1.1fr); gap: 20px; align-items: center; }
+    .chart-wrap { display: grid; min-height: 270px; place-items: center; }
+    .donut-svg { width: min(100%, 290px); overflow: visible; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .25)); }
+    .donut-track { fill: none; stroke: #1e293b; stroke-width: 24; }
+    .donut-segment { fill: none; stroke-width: 24; stroke-linecap: butt; }
+    .donut-total { fill: var(--text); font-size: 15px; font-weight: 700; text-anchor: middle; }
+    .donut-label { fill: var(--muted); font-size: 8px; letter-spacing: 1px; text-anchor: middle; }
+    .legend { display: grid; gap: 12px; }
+    .legend-item { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+    .legend-swatch { width: 10px; height: 10px; border-radius: 3px; }
+    .legend-name { overflow: hidden; color: #cbd5e1; font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
+    .legend-detail { color: var(--muted); font-size: .72rem; text-align: right; white-space: nowrap; }
+    .bar-chart, .line-chart { display: block; width: 100%; overflow: visible; }
+    .bar-chart { overflow: hidden; }
+    .axis-label, .chart-tick { fill: var(--muted); font-size: 11px; }
+    .chart-gridline { stroke: #26354d; stroke-width: 1; }
+    .bar-rect { fill: url(#barGradient); }
+    .line-area { fill: url(#areaGradient); }
+    .line-path { fill: none; stroke: var(--green); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .line-point { fill: var(--panel); stroke: var(--green); stroke-width: 3; }
+    .empty-state, .error-state { grid-column: 1 / -1; padding: 22px 12px; color: var(--muted); font-size: .8rem; line-height: 1.6; text-align: center; }
+    .error-state { color: var(--red); }
+    .report-order-details { margin-top: 16px; }
+    .report-order-details summary { color: #cbd5e1; cursor: pointer; font-size: .8rem; }
+    .record-order-controls { margin: 14px 0 8px; }
+    .record-order-list { display: grid; gap: 7px; margin: 10px 0 0; padding-left: 24px; color: #cbd5e1; font-size: .72rem; line-height: 1.5; }
+    .record-order-empty { color: var(--muted); font-size: .75rem; }
+    @media (max-width: 650px) {
+      body { padding: 18px; }
+      .overview { grid-template-columns: 1fr; gap: 8px; }
+      .metric { padding: 12px 14px; }
+      .metric-value { margin-top: 5px; }
+      .filter-card, .chart-card { padding: 16px; }
+      .charts-grid { grid-template-columns: 1fr; }
+      .chart-card.wide { grid-column: auto; }
+      .chart-layout { grid-template-columns: 1fr; gap: 14px; }
+      .chart-wrap { min-height: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <h1>Spending Reports</h1>
+      <a href="/">&larr; Expense Tracker</a>
+    </header>
+    <section class="overview" aria-label="Budget totals">
+      <div class="metric income">
+        <div class="metric-label">Total Income</div>
+        <div class="metric-value" id="incomeTotal">Loading...</div>
+      </div>
+      <div class="metric expenses">
+        <div class="metric-label">Total Expenses</div>
+        <div class="metric-value" id="expenseTotal">Loading...</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Net Balance</div>
+        <div class="metric-value" id="netBalance">Loading...</div>
+      </div>
+    </section>
+    <section class="filter-card" aria-labelledby="chartHeading">
+      <h2 id="chartHeading">Spending insights</h2>
+      <p class="chart-description">Choose a time period to explore spending by category and over time.</p>
+      <div class="period-filters" role="group" aria-label="Filter graph by time period">
+        <button class="period-button" type="button" data-period="today" aria-pressed="false" onclick="selectPeriod('today')">Today</button>
+        <button class="period-button" type="button" data-period="week" aria-pressed="false" onclick="selectPeriod('week')">This week</button>
+        <button class="period-button" type="button" data-period="month" aria-pressed="false" onclick="selectPeriod('month')">This month</button>
+        <button class="period-button" type="button" data-period="year" aria-pressed="false" onclick="selectPeriod('year')">This year</button>
+        <button class="period-button" type="button" data-period="all" aria-pressed="true" onclick="selectPeriod('all')">All</button>
+      </div>
+      <p id="periodSummary" class="period-summary" aria-live="polite"></p>
+    </section>
+    <div id="chartContent" class="charts-grid" aria-live="polite">
+      <p class="empty-state">Loading spending reports...</p>
+    </div>
+    <details class="filter-card report-order-details">
+      <summary>Review transactions in different report orders</summary>
+      <p class="chart-description">Each view uses the current transaction list to arrange report records.</p>
+      <div class="period-filters record-order-controls" role="group" aria-label="Choose transaction report order">
+        <button class="period-button" type="button" onclick="showRecordOrder('preorder')">Opening record first</button>
+        <button class="period-button" type="button" onclick="showRecordOrder('inorder')">Opening record in the middle</button>
+        <button class="period-button" type="button" onclick="showRecordOrder('postorder')">Opening record last</button>
+      </div>
+      <div id="recordOrderResult" aria-live="polite">
+        <p class="record-order-empty">Choose a view to review the transaction records.</p>
+      </div>
+    </details>
+  </main>
+  <script>
+    const palette = ['#34d399', '#38bdf8', '#f59e0b', '#c084fc', '#fb7185', '#2dd4bf', '#f97316', '#818cf8'];
+    const formatAmount = amount => `INR ${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const periodLabels = {
+      today: 'Today',
+      week: 'This week',
+      month: 'This month',
+      year: 'This year',
+      all: 'All time'
+    };
+    let allEntries = [];
+    let recordOrders = {};
+    let selectedPeriod = 'all';
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    function parseEntryDate(dateString) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
+      if (!match) return null;
+      const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+      if (date.getFullYear() !== Number(match[1]) || date.getMonth() !== Number(match[2]) - 1 || date.getDate() !== Number(match[3])) return null;
+      return date;
+    }
+
+    function matchesPeriod(entry, period, today) {
+      if (period === 'all') return true;
+      const entryDate = parseEntryDate(entry.date);
+      if (!entryDate) return false;
+      if (period === 'today') {
+        return entryDate.getFullYear() === today.getFullYear() &&
+          entryDate.getMonth() === today.getMonth() &&
+          entryDate.getDate() === today.getDate();
+      }
+      if (period === 'month') {
+        return entryDate.getFullYear() === today.getFullYear() && entryDate.getMonth() === today.getMonth();
+      }
+      if (period === 'year') return entryDate.getFullYear() === today.getFullYear();
+      if (period === 'week') {
+        const startOfWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const daysSinceMonday = (startOfWeek.getDay() + 6) % 7;
+        startOfWeek.setDate(startOfWeek.getDate() - daysSinceMonday);
+        const endOfWeek = new Date(startOfWeek);
+        endOfWeek.setDate(endOfWeek.getDate() + 7);
+        return entryDate >= startOfWeek && entryDate < endOfWeek;
+      }
+      return false;
+    }
+
+    function selectPeriod(period) {
+      selectedPeriod = period;
+      document.querySelectorAll('.period-button').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.period === period));
+      });
+      renderChart(allEntries);
+    }
+
+    function showRecordOrder(order) {
+      const container = document.getElementById('recordOrderResult');
+      const records = recordOrders[order] || [];
+      container.replaceChildren();
+      if (!records.length) {
+        const empty = document.createElement('p');
+        empty.className = 'record-order-empty';
+        empty.textContent = 'No transactions are available in this report.';
+        container.appendChild(empty);
+        return;
+      }
+
+      const list = document.createElement('ol');
+      list.className = 'record-order-list';
+      records.forEach(record => {
+        const item = document.createElement('li');
+        item.textContent = `#${record.id} · ${record.description} · ${record.category} · INR ${Number(record.amount).toFixed(2)} · ${record.date}`;
+        list.appendChild(item);
+      });
+      container.appendChild(list);
+    }
+
+    function renderDonut(categoryTotals, totalExpenses) {
+      if (totalExpenses <= 0) return '<p class="empty-state">No expense categories for this period.</p>';
+      const radius = 76;
+      const circumference = 2 * Math.PI * radius;
+      let offset = 0;
+      const segments = categoryTotals.map(([, amount], index) => {
+        const length = amount / totalExpenses * circumference;
+        const segment = `<circle class="donut-segment" cx="120" cy="120" r="${radius}" transform="rotate(-90 120 120)" stroke="${palette[index % palette.length]}" stroke-dasharray="${length} ${circumference - length}" stroke-dashoffset="${-offset}"><title>${escapeHtml(categoryTotals[index][0])}: ${formatAmount(amount)}</title></circle>`;
+        offset += length;
+        return segment;
+      }).join('');
+      const legendItems = categoryTotals.map(([category, amount], index) => `
+        <div class="legend-item">
+          <span class="legend-swatch" style="background-color: ${palette[index % palette.length]}"></span>
+          <span class="legend-name" title="${escapeHtml(category)}">${escapeHtml(category)}</span>
+          <span class="legend-detail">${formatAmount(amount)} · ${(amount / totalExpenses * 100).toFixed(1)}%</span>
+        </div>
+      `).join('');
+      return `
+        <div class="chart-layout">
+          <div class="chart-wrap">
+            <svg class="donut-svg" viewBox="0 0 240 240" role="img" aria-label="Circular chart of expenses by category">
+              <circle class="donut-track" cx="120" cy="120" r="${radius}"></circle>
+              ${segments}
+              <text class="donut-total" x="120" y="116">${escapeHtml(formatAmount(totalExpenses))}</text>
+              <text class="donut-label" x="120" y="134">TOTAL EXPENSES</text>
+            </svg>
+          </div>
+          <div class="legend" aria-label="Expense category legend">${legendItems}</div>
+        </div>
+      `;
+    }
+
+    function renderBars(categoryTotals) {
+      if (categoryTotals.length === 0) return '<p class="empty-state">No expenses to compare for this period.</p>';
+      const width = 680;
+      const rowHeight = 42;
+      const height = Math.max(130, categoryTotals.length * rowHeight + 18);
+      const maxAmount = Math.max(...categoryTotals.map(([, amount]) => amount));
+      const barWidth = width - 250;
+      const bars = categoryTotals.map(([category, amount], index) => {
+        const y = 14 + index * rowHeight;
+        const valueWidth = amount / maxAmount * barWidth;
+        return `
+          <g>
+            <text class="axis-label" x="0" y="${y + 18}">${escapeHtml(category)}</text>
+            <rect class="bar-rect" x="170" y="${y}" width="${valueWidth}" height="24" rx="7">
+              <title>${escapeHtml(category)}: ${formatAmount(amount)}</title>
+            </rect>
+            <text class="axis-label" x="${Math.min(170 + valueWidth + 8, width - 6)}" y="${y + 17}">${escapeHtml(formatAmount(amount))}</text>
+          </g>
+        `;
+      }).join('');
+      return `
+        <svg class="bar-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Bar graph of expenses by category">
+          <defs>
+            <linearGradient id="barGradient" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0%" stop-color="#10b981"></stop>
+              <stop offset="100%" stop-color="#38bdf8"></stop>
+            </linearGradient>
+          </defs>
+          ${bars}
+        </svg>
+      `;
+    }
+
+    function buildTrend(expenses) {
+      const datedExpenses = expenses.map(entry => ({ entry, date: parseEntryDate(entry.date) }))
+        .filter(item => item.date)
+        .sort((a, b) => a.date - b.date);
+      if (datedExpenses.length === 0) return [];
+      const rangeInDays = (datedExpenses[datedExpenses.length - 1].date - datedExpenses[0].date) / 86400000;
+      const groupByMonth = selectedPeriod === 'year' || (selectedPeriod === 'all' && rangeInDays > 45);
+      const totals = {};
+      datedExpenses.forEach(({ entry, date }) => {
+        const key = groupByMonth
+          ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+          : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        totals[key] = (totals[key] || 0) + Number(entry.amount);
+      });
+      return Object.entries(totals).sort(([a], [b]) => a.localeCompare(b)).map(([key, amount]) => {
+        const date = parseEntryDate(groupByMonth ? `${key}-01` : key);
+        const label = groupByMonth
+          ? date.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' })
+          : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+        return { key, label, amount };
+      });
+    }
+
+    function renderLine(expenses) {
+      const points = buildTrend(expenses);
+      if (points.length === 0) return '<p class="empty-state">No dated expenses to show for this period.</p>';
+      const width = 680;
+      const height = 270;
+      const left = 64;
+      const right = 660;
+      const top = 24;
+      const bottom = 212;
+      const maxAmount = Math.max(...points.map(point => point.amount), 1);
+      const xAt = index => points.length === 1 ? (left + right) / 2 : left + index / (points.length - 1) * (right - left);
+      const yAt = amount => bottom - amount / maxAmount * (bottom - top);
+      const linePath = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${xAt(index)} ${yAt(point.amount)}`).join(' ');
+      const areaPath = `${linePath} L ${xAt(points.length - 1)} ${bottom} L ${xAt(0)} ${bottom} Z`;
+      const grid = Array.from({ length: 5 }, (_, index) => {
+        const y = top + index / 4 * (bottom - top);
+        const amount = maxAmount * (1 - index / 4);
+        return `
+          <line class="chart-gridline" x1="${left}" y1="${y}" x2="${right}" y2="${y}"></line>
+          <text class="chart-tick" x="${left - 8}" y="${y + 4}" text-anchor="end">${escapeHtml(formatShortAmount(amount))}</text>
+        `;
+      }).join('');
+      const labelStep = Math.max(1, Math.ceil(points.length / 7));
+      const markers = points.map((point, index) => `
+        <circle class="line-point" cx="${xAt(index)}" cy="${yAt(point.amount)}" r="4">
+          <title>${escapeHtml(point.label)}: ${formatAmount(point.amount)}</title>
+        </circle>
+        ${index % labelStep === 0 || index === points.length - 1
+          ? `<text class="chart-tick" x="${xAt(index)}" y="${bottom + 24}" text-anchor="middle">${escapeHtml(point.label)}</text>`
+          : ''}
+      `).join('');
+      return `
+        <svg class="line-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Line graph showing expenses over time">
+          <defs>
+            <linearGradient id="areaGradient" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stop-color="#34d399" stop-opacity=".28"></stop>
+              <stop offset="100%" stop-color="#34d399" stop-opacity="0"></stop>
+            </linearGradient>
+          </defs>
+          ${grid}
+          <path class="line-area" d="${areaPath}"></path>
+          <path class="line-path" d="${linePath}"></path>
+          ${markers}
+        </svg>
+      `;
+    }
+
+    function formatShortAmount(amount) {
+      if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(1)}Cr`;
+      if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)}L`;
+      if (amount >= 1000) return `₹${(amount / 1000).toFixed(1)}k`;
+      return `₹${Math.round(amount)}`;
+    }
+
+    function renderChart(entries) {
+      const today = new Date();
+      const filteredEntries = entries.filter(entry => matchesPeriod(entry, selectedPeriod, today));
+      const income = filteredEntries.filter(entry => entry.type === 'income')
+        .reduce((sum, entry) => sum + Number(entry.amount), 0);
+      const expenses = filteredEntries.filter(entry => entry.type === 'expense');
+      const totalExpenses = expenses.reduce((sum, entry) => sum + Number(entry.amount), 0);
+      const categories = {};
+      expenses.forEach(entry => {
+        categories[entry.category] = (categories[entry.category] || 0) + Number(entry.amount);
+      });
+      const categoryTotals = Object.entries(categories).sort((a, b) => b[1] - a[1]);
+      const balance = income - totalExpenses;
+
+      document.getElementById('incomeTotal').textContent = formatAmount(income);
+      document.getElementById('expenseTotal').textContent = formatAmount(totalExpenses);
+      document.getElementById('netBalance').textContent = `${balance < 0 ? '-' : ''}${formatAmount(Math.abs(balance))}`;
+      document.getElementById('periodSummary').textContent =
+        `${periodLabels[selectedPeriod]} · ${filteredEntries.length} ${filteredEntries.length === 1 ? 'entry' : 'entries'}`;
+
+      document.getElementById('chartContent').innerHTML = `
+        <section class="chart-card" aria-labelledby="donutHeading">
+          <h3 id="donutHeading">Spending mix</h3>
+          <p class="chart-subtitle">Share of expenses by category</p>
+          ${renderDonut(categoryTotals, totalExpenses)}
+        </section>
+        <section class="chart-card" aria-labelledby="barHeading">
+          <h3 id="barHeading">Category comparison</h3>
+          <p class="chart-subtitle">Expense amount for each category</p>
+          ${renderBars(categoryTotals)}
+        </section>
+        <section class="chart-card wide" aria-labelledby="lineHeading">
+          <h3 id="lineHeading">Spending over time</h3>
+          <p class="chart-subtitle">Expense trend grouped by date or month for the selected period</p>
+          ${renderLine(expenses)}
+        </section>
+      `;
+    }
+
+    async function loadGraph() {
+      const chartContent = document.getElementById('chartContent');
+      try {
+        const response = await fetch('/api/reports/data');
+        if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+        const data = await response.json();
+        allEntries = data.entries;
+        recordOrders = data.record_orders;
+        renderChart(allEntries);
+      } catch (error) {
+        console.error('Unable to load budget graph:', error);
+        chartContent.innerHTML = '<p class="error-state">Unable to load budget data. Please reload the page and try again.</p>';
+        document.getElementById('incomeTotal').textContent = 'Unavailable';
+        document.getElementById('expenseTotal').textContent = 'Unavailable';
+        document.getElementById('netBalance').textContent = 'Unavailable';
+      }
+    }
+
+    loadGraph();
+  </script>
+</body>
+</html>
